@@ -32,6 +32,19 @@ const PHASE_PALETTE = [
   { bar: '#f85149', bg: 'rgba(248,81,73,.07)'   },
 ];
 
+/* ── Langue ───────────────────────────────────────────────
+   Les textes de données (noms et descriptions des scénarios, noms des
+   phases) sont écrits en français et marqués cleTr('…') : la marque ne
+   change rien ici, elle signale à tests/i18n-cles.js un texte à traduire —
+   l'interface le traduit au moment de l'afficher, par tr(). Ce fichier
+   reste utilisable sans i18n.js (tests en Node). */
+function cleTr(texte) { return texte; }
+
+/** Langue des nombres, montants et dates : celle du simulateur, le français à défaut. */
+function _locale() {
+  return typeof PEA_I18N !== 'undefined' ? PEA_I18N.locale : 'fr-FR';
+}
+
 /**
  * Scénarios pédagogiques prédéfinis.
  * Chaque scénario expose :
@@ -41,51 +54,51 @@ const PHASE_PALETTE = [
  */
 const SCENARIOS = {
   crash2008: {
-    nom: 'Krach boursier',
-    desc: 'Crise sévère sur une année (−40 %), rebond vigoureux l\'année suivante (+25 %), puis retour à la normale. Voyez pourquoi continuer à investir pendant un krach amplifie les gains : vous achetez des parts à prix cassé, qui se revalorisent ensuite massivement.',
+    nom: cleTr('Krach boursier'),
+    desc: cleTr('Crise sévère sur une année (−40 %), rebond vigoureux l\'année suivante (+25 %), puis retour à la normale. Voyez pourquoi continuer à investir pendant un krach amplifie les gains : vous achetez des parts à prix cassé, qui se revalorisent ensuite massivement.'),
     build: (duree, mensuel, taux) => [
-      { label: 'Avant crise',   anneeDebut: 1, anneeFin: Math.min(4, duree),  mensuel, taux },
-      { label: 'Krach −40 %',  anneeDebut: 5, anneeFin: Math.min(5, duree),  mensuel, taux: -40 },
-      { label: 'Rebond +25 %', anneeDebut: 6, anneeFin: Math.min(6, duree),  mensuel, taux: 25  },
-      { label: 'Reprise',      anneeDebut: 7, anneeFin: duree,               mensuel, taux },
+      { label: cleTr('Avant crise'),   anneeDebut: 1, anneeFin: Math.min(4, duree),  mensuel, taux },
+      { label: cleTr('Krach −40 %'),  anneeDebut: 5, anneeFin: Math.min(5, duree),  mensuel, taux: -40 },
+      { label: cleTr('Rebond +25 %'), anneeDebut: 6, anneeFin: Math.min(6, duree),  mensuel, taux: 25  },
+      { label: cleTr('Reprise'),      anneeDebut: 7, anneeFin: duree,               mensuel, taux },
     ].filter(ph => ph.anneeDebut <= duree && ph.anneeDebut <= ph.anneeFin),
   },
   decennie: {
-    nom: 'Décennie perdue',
-    desc: '10 ans de stagnation (~1 %/an) avant la reprise. Modélise une période comme les années 2000–2010. Montre l\'importance de continuer à verser régulièrement même quand les marchés ne progressent pas — les versements accumulent des parts à bas prix.',
+    nom: cleTr('Décennie perdue'),
+    desc: cleTr('10 ans de stagnation (~1 %/an) avant la reprise. Modélise une période comme les années 2000–2010. Montre l\'importance de continuer à verser régulièrement même quand les marchés ne progressent pas — les versements accumulent des parts à bas prix.'),
     build: (duree, mensuel, taux) => [
-      { label: 'Stagnation (1 %)', anneeDebut: 1,  anneeFin: Math.min(10, duree), mensuel, taux: 1 },
-      { label: 'Reprise normale',  anneeDebut: 11, anneeFin: duree,               mensuel, taux },
+      { label: cleTr('Stagnation (1 %)'), anneeDebut: 1,  anneeFin: Math.min(10, duree), mensuel, taux: 1 },
+      { label: cleTr('Reprise normale'),  anneeDebut: 11, anneeFin: duree,               mensuel, taux },
     ].filter(ph => ph.anneeDebut <= duree && ph.anneeDebut <= ph.anneeFin),
   },
   inflation: {
-    nom: 'Crise inflationniste',
-    desc: '3 ans de marchés sous pression (taux élevés → actions moins attractives, ~2 %/an). Compare l\'impact d\'un environnement inflationniste prolongé sur votre capital final par rapport à un scénario ordinaire.',
+    nom: cleTr('Crise inflationniste'),
+    desc: cleTr('3 ans de marchés sous pression (taux élevés → actions moins attractives, ~2 %/an). Compare l\'impact d\'un environnement inflationniste prolongé sur votre capital final par rapport à un scénario ordinaire.'),
     build: (duree, mensuel, taux) => [
-      { label: 'Inflation haute (2 %)', anneeDebut: 1, anneeFin: Math.min(3, duree), mensuel, taux: 2 },
-      { label: 'Normalisation',        anneeDebut: 4, anneeFin: duree,               mensuel, taux },
+      { label: cleTr('Inflation haute (2 %)'), anneeDebut: 1, anneeFin: Math.min(3, duree), mensuel, taux: 2 },
+      { label: cleTr('Normalisation'),        anneeDebut: 4, anneeFin: duree,               mensuel, taux },
     ].filter(ph => ph.anneeDebut <= duree && ph.anneeDebut <= ph.anneeFin),
   },
   carriere: {
-    nom: 'Carrière en U',
-    desc: 'Versements élevés en début de carrière (pas d\'enfants, charges légères), réduction au milieu (charges familiales importantes), forte remontée ensuite (carrière avancée, enfants indépendants, revenus au pic). Trajectoire de vie très réaliste.',
+    nom: cleTr('Carrière en U'),
+    desc: cleTr('Versements élevés en début de carrière (pas d\'enfants, charges légères), réduction au milieu (charges familiales importantes), forte remontée ensuite (carrière avancée, enfants indépendants, revenus au pic). Trajectoire de vie très réaliste.'),
     build: (duree, mensuel, taux) => {
       const t1 = Math.max(1, Math.round(duree / 3));
       const t2 = Math.max(t1 + 1, Math.round(duree * 2 / 3));
       return [
-        { label: 'Début de carrière', anneeDebut: 1,      anneeFin: t1,    mensuel: Math.round(mensuel * 1.5), taux },
-        { label: 'Avec enfants',      anneeDebut: t1 + 1, anneeFin: t2,    mensuel: Math.round(mensuel * 0.6), taux },
-        { label: 'Fin de carrière',   anneeDebut: t2 + 1, anneeFin: duree, mensuel: Math.round(mensuel * 1.8), taux },
+        { label: cleTr('Début de carrière'), anneeDebut: 1,      anneeFin: t1,    mensuel: Math.round(mensuel * 1.5), taux },
+        { label: cleTr('Avec enfants'),      anneeDebut: t1 + 1, anneeFin: t2,    mensuel: Math.round(mensuel * 0.6), taux },
+        { label: cleTr('Fin de carrière'),   anneeDebut: t2 + 1, anneeFin: duree, mensuel: Math.round(mensuel * 1.8), taux },
       ].filter(ph => ph.anneeDebut <= duree && ph.anneeDebut <= ph.anneeFin);
     },
   },
   bull: {
-    nom: 'Bull market exceptionnel',
-    desc: '5 ans de marchés euphoriques (12 %/an), puis refroidissement (8 %), puis retour à la normale. Montre la puissance des intérêts composés sur un marché haussier prolongé et l\'effet de la normalisation sur la durée totale.',
+    nom: cleTr('Bull market exceptionnel'),
+    desc: cleTr('5 ans de marchés euphoriques (12 %/an), puis refroidissement (8 %), puis retour à la normale. Montre la puissance des intérêts composés sur un marché haussier prolongé et l\'effet de la normalisation sur la durée totale.'),
     build: (duree, mensuel, taux) => [
-      { label: 'Bull market (12 %)',    anneeDebut: 1, anneeFin: Math.min(5, duree), mensuel, taux: 12 },
-      { label: 'Refroidissement (8 %)', anneeDebut: 6, anneeFin: Math.min(8, duree), mensuel, taux: 8  },
-      { label: 'Régime normal',        anneeDebut: 9, anneeFin: duree,              mensuel, taux },
+      { label: cleTr('Bull market (12 %)'),    anneeDebut: 1, anneeFin: Math.min(5, duree), mensuel, taux: 12 },
+      { label: cleTr('Refroidissement (8 %)'), anneeDebut: 6, anneeFin: Math.min(8, duree), mensuel, taux: 8  },
+      { label: cleTr('Régime normal'),        anneeDebut: 9, anneeFin: duree,              mensuel, taux },
     ].filter(ph => ph.anneeDebut <= duree && ph.anneeDebut <= ph.anneeFin),
   },
 };
@@ -104,22 +117,30 @@ function fmt(n) {
 }
 
 function fmtAbs(n) {
-  return Math.abs(n).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  return Math.abs(n).toLocaleString(_locale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 }
 
-/** Nombre à la française (virgule décimale), avec exactement `dec` décimales. */
+/** Nombre (virgule décimale en français), avec exactement `dec` décimales. */
 function fmtNb(n, dec = 0) {
-  return _avecMoins(n, Math.abs(n).toLocaleString('fr-FR',
+  return _avecMoins(n, Math.abs(n).toLocaleString(_locale(),
     { minimumFractionDigits: dec, maximumFractionDigits: dec }));
+}
+
+/* Hors du français, le signe % se place selon la langue (« 6.7% »,
+   « %6,7 » en turc) : c'est Intl qui l'écrit. */
+function _pctIntl(n, options) {
+  return _avecMoins(n, (Math.abs(n) / 100).toLocaleString(_locale(), { style: 'percent', ...options }));
 }
 
 /** Pourcentage à `dec` décimales fixes : fmtPct(6.7325) → « 6,7 % ». */
 function fmtPct(n, dec = 1) {
+  if (_locale() !== 'fr-FR') return _pctIntl(n, { minimumFractionDigits: dec, maximumFractionDigits: dec });
   return `${fmtNb(n, dec)} %`;
 }
 
 /** Pourcentage tel que saisi, sans zéros inutiles : « 7 % », « 0,25 % ». */
 function fmtTaux(n) {
+  if (_locale() !== 'fr-FR') return _pctIntl(n, { maximumFractionDigits: 2 });
   return `${_avecMoins(n, Math.abs(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 }))} %`;
 }
 

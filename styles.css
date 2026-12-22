@@ -151,7 +151,7 @@ h2.section {
 }
 h2.section .hint {
   font-family: var(--font); font-size: .76rem; font-weight: 400; letter-spacing: 0;
-  color: var(--muted); margin-left: auto;
+  color: var(--muted); margin-inline-start: auto;
 }
 
 /* ── Boutons (base commune) ─────────────────────────────── */
@@ -195,12 +195,23 @@ h2.section .hint {
 
 .btn-reset { color: var(--text-2); }
 
+/* Menu des langues (i18n.js) : discret, à côté de « Réinitialiser » */
+.langue-choix {
+  font: 550 .84rem var(--font); cursor: pointer; border-radius: 10px;
+  padding: .5rem 2rem .5rem .8rem; color: var(--text-2);
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%238b949e' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E") no-repeat right .75rem center;
+  border: 1px solid var(--border-strong); -webkit-appearance: none; appearance: none;
+}
+.langue-choix:hover { background-color: var(--surface-3); }
+.langue-choix:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+[dir="rtl"] .langue-choix { padding: .5rem .8rem .5rem 2rem; background-position: left .75rem center; }
+
 /* ── Profils et scénarios ───────────────────────────────── */
 .presets-strip {
   display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
   margin: .4rem 0 1.1rem;
 }
-.presets-lbl { font-size: .8rem; font-weight: 600; color: var(--muted); margin-right: .15rem; }
+.presets-lbl { font-size: .8rem; font-weight: 600; color: var(--muted); margin-inline-end: .15rem; }
 .preset-btn { border-radius: 999px; color: var(--muted); border-color: var(--border); background: var(--surface); padding: .42rem .95rem; font-size: .8rem; }
 .preset-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface); }
 .preset-btn.active {
@@ -222,7 +233,7 @@ h2.section .hint {
 .scenario-item {
   display: flex; flex-direction: column; gap: .12rem; width: 100%;
   padding: .55rem .7rem; border-radius: 9px; border: 0; cursor: pointer;
-  background: none; color: inherit; font: inherit; text-align: left;
+  background: none; color: inherit; font: inherit; text-align: start;
   transition: background-color .12s;
 }
 .scenario-item:hover { background: var(--surface-3); }
@@ -230,7 +241,7 @@ h2.section .hint {
 .scenario-desc  { font-size: .75rem; color: var(--muted); line-height: 1.4; }
 .scenario-divider { height: 1px; background: var(--border); margin: .35rem 0; }
 .scenario-reset {
-  width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
+  width: 100%; text-align: start; background: none; border: 0; cursor: pointer;
   padding: .5rem .7rem; border-radius: 9px;
   font: 550 .84rem var(--font); color: var(--red);
   transition: background-color .12s;
@@ -307,7 +318,7 @@ input[type=range]:focus-visible { outline: 2px solid var(--brand); outline-offse
    de ligne. On coupe entre deux indications, jamais dedans. */
 .ctrl-net-hint.duo { display: flex; flex-wrap: wrap; column-gap: 1.1em; overflow: hidden; }
 .ctrl-net-hint.duo span { position: relative; white-space: nowrap; }
-.ctrl-net-hint.duo span::before { content: '·'; position: absolute; left: -.72em; }
+.ctrl-net-hint.duo span::before { content: '·'; position: absolute; inset-inline-start: -.72em; }
 
 /* ── Bulles d'aide ──────────────────────────────────────── */
 .tt-anchor { position: relative; display: inline-flex; align-items: center; }
@@ -471,7 +482,7 @@ input[type=range]:focus-visible { outline: 2px solid var(--brand); outline-offse
 .coll-trigger {
   width: 100%; display: flex; align-items: center; gap: .65rem;
   padding: .9rem 1.25rem; background: none; border: 0; cursor: pointer;
-  color: var(--text); font: 600 .9rem var(--font); text-align: left;
+  color: var(--text); font: 600 .9rem var(--font); text-align: start;
   transition: background-color .15s;
 }
 .coll-trigger:hover { background: var(--surface-2); }
@@ -484,7 +495,7 @@ input[type=range]:focus-visible { outline: 2px solid var(--brand); outline-offse
   background: rgba(var(--brand-rgb), .14); color: var(--brand);
 }
 .coll-badge.show { display: inline-block; }
-.coll-arrow { margin-left: auto; font-size: 1.15rem; line-height: 1; color: var(--muted); transition: transform .22s var(--ease); }
+.coll-arrow { margin-inline-start: auto; font-size: 1.15rem; line-height: 1; color: var(--muted); transition: transform .22s var(--ease); }
 .coll-card.open .coll-arrow { transform: rotate(90deg); }
 
 /* Hauteur animée sans plafond arbitraire : la rangée de grille passe de
@@ -513,7 +524,7 @@ input[type=range]:focus-visible { outline: 2px solid var(--brand); outline-offse
   outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .2);
 }
 .aude-select {
-  -webkit-appearance: none; appearance: none; cursor: pointer; width: 100%; padding-right: 2.1rem;
+  -webkit-appearance: none; appearance: none; cursor: pointer; width: 100%; padding-inline-end: 2.1rem;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b949e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right .75rem center;
 }
@@ -611,16 +622,16 @@ input[type=range]:focus-visible { outline: 2px solid var(--brand); outline-offse
 /* ── Tableaux ───────────────────────────────────────────── */
 table { width: 100%; border-collapse: collapse; font-size: .86rem; }
 thead th {
-  text-align: left; padding: .65rem .75rem; white-space: nowrap;
+  text-align: start; padding: .65rem .75rem; white-space: nowrap;
   font-size: .72rem; font-weight: 600; color: var(--muted);
   border-bottom: 1px solid var(--border);
 }
-thead th:not(:first-child) { text-align: right; }
+thead th:not(:first-child) { text-align: end; }
 tbody tr { border-bottom: 1px solid var(--border); }
 tbody tr:last-child { border-bottom: 0; }
 tbody tr:hover { background: rgba(255,255,255,.028); }
 tbody td { padding: .58rem .75rem; color: var(--text); white-space: nowrap; }
-tbody td:not(:first-child), tfoot td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+tbody td:not(:first-child), tfoot td:not(:first-child) { text-align: end; font-variant-numeric: tabular-nums; }
 tfoot tr { border-top: 2px solid var(--border-strong); font-weight: 650; }
 tfoot td { padding: .62rem .75rem; white-space: nowrap; }
 
@@ -640,7 +651,7 @@ thead th[data-col]:focus-visible { outline-offset: -2px; }
 /* Première année d'une phase de vie : un filet à sa couleur */
 tr.debut-phase td:first-child { box-shadow: inset 3px 0 0 var(--phase-color); }
 .table-vide { text-align: center !important; color: var(--muted); padding: 1.4rem .75rem !important; white-space: normal !important; }
-.td-vp-marker { margin-left: .3rem; font-size: .76rem; cursor: default; }
+.td-vp-marker { margin-inline-start: .3rem; font-size: .76rem; cursor: default; }
 .td-plafond-year::after { content: ' ●'; color: var(--gold); font-size: .55rem; vertical-align: super; }
 .td-phase-chip, .yt-phase-chip {
   display: inline-block; border-radius: 999px; padding: .08rem .55rem;
@@ -691,7 +702,7 @@ tr.debut-phase td:first-child { box-shadow: inset 3px 0 0 var(--phase-color); }
 .an-row.an-custom td:first-child { box-shadow: inset 3px 0 0 var(--teal); }
 .an-cell-year { white-space: nowrap; font-weight: 600; }
 .an-expand {
-  width: 1.5rem; height: 1.5rem; margin-right: .45rem; vertical-align: middle;
+  width: 1.5rem; height: 1.5rem; margin-inline-end: .45rem; vertical-align: middle;
   background: none; border: 1px solid var(--border-strong); border-radius: 6px;
   color: var(--muted); font-size: .74rem; line-height: 1; cursor: pointer;
   transition: color .15s, border-color .15s;
@@ -703,11 +714,11 @@ tr.debut-phase td:first-child { box-shadow: inset 3px 0 0 var(--phase-color); }
 }
 .an-clear:hover { color: var(--red); }
 .an-mois-badge {
-  display: inline-block; border-radius: 999px; padding: .06rem .5rem; margin-left: .3rem;
+  display: inline-block; border-radius: 999px; padding: .06rem .5rem; margin-inline-start: .3rem;
   font-size: .68rem; font-weight: 650; white-space: nowrap;
   background: rgba(var(--teal-rgb), .13); color: var(--teal);
 }
-.an-months-row td { background: rgba(255,255,255,.02); padding: .7rem .75rem !important; white-space: normal; text-align: left !important; }
+.an-months-row td { background: rgba(255,255,255,.02); padding: .7rem .75rem !important; white-space: normal; text-align: start !important; }
 .mois-head { font-size: .74rem; color: var(--muted); margin-bottom: .55rem; }
 .mois-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .45rem; }
 .mois-cell {
@@ -721,7 +732,7 @@ tr.debut-phase td:first-child { box-shadow: inset 3px 0 0 var(--phase-color); }
 /* ── Phases de vie ──────────────────────────────────────── */
 .phase-card {
   --phase-color: var(--accent);
-  border: 1px solid var(--border); border-left: 3px solid var(--phase-color);
+  border: 1px solid var(--border); border-inline-start: 3px solid var(--phase-color);
   border-radius: 10px; background: var(--surface-2);
   margin-bottom: .5rem; overflow: hidden;
 }
@@ -744,7 +755,7 @@ tr.debut-phase td:first-child { box-shadow: inset 3px 0 0 var(--phase-color); }
 .phase-edit-field-wide { flex: 1; min-width: 150px; }
 .phase-edit-field-wide input { width: 100%; }
 .phase-edit-footer { display: flex; gap: .5rem; margin-top: .7rem; align-items: center; }
-.phase-edit-error { flex: 1; text-align: right; font-size: .8rem; color: var(--red); }
+.phase-edit-error { flex: 1; text-align: end; font-size: .8rem; color: var(--red); }
 
 .phases-warning, .compare-duration-note {
   background: rgba(var(--gold-rgb), .08); border: 1px solid rgba(var(--gold-rgb), .3);
@@ -821,7 +832,7 @@ tr.debut-phase td:first-child { box-shadow: inset 3px 0 0 var(--phase-color); }
   .page-ico { width: 42px; height: 42px; border-radius: 12px; }
   .page-ico svg { width: 22px; height: 22px; }
   .page-head p { font-size: .82rem; }
-  h2.section .hint { margin-left: 0; flex-basis: 100%; }
+  h2.section .hint { margin-inline-start: 0; flex-basis: 100%; }
 
   .controls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
   /* Rangée de trois curseurs sur deux colonnes : le dernier prend toute la
@@ -848,10 +859,10 @@ tr.debut-phase td:first-child { box-shadow: inset 3px 0 0 var(--phase-color); }
      séparée du reste par un filet (une bordure ne suit pas une cellule
      collante quand les bordures du tableau sont fusionnées). */
   #table-annees th:first-child, #table-annees td:first-child {
-    position: sticky; left: 0; z-index: 1; background: var(--surface);
+    position: sticky; inset-inline-start: 0; z-index: 1; background: var(--surface);
   }
   #table-annees th:first-child::after, #table-annees td:first-child::after {
-    content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 1px; background: var(--border);
+    content: ''; position: absolute; top: 0; inset-inline-end: 0; bottom: 0; width: 1px; background: var(--border);
   }
   .modal-overlay { align-items: flex-end; padding: 0; }
   .modal-box { max-width: none; border-radius: 24px 24px 0 0; border-width: 1px 0 0; padding-bottom: calc(1.2rem + var(--bas)); }
@@ -868,3 +879,18 @@ tr.debut-phase td:first-child { box-shadow: inset 3px 0 0 var(--phase-color); }
 @media (max-width: 420px) {
   .controls-grid { grid-template-columns: 1fr; }
 }
+
+/* ── Droite à gauche (arabe) ─────────────────────────────
+   L'essentiel suit tout seul (grilles, flex et propriétés logiques). Restent
+   ce qui se dessine à un endroit précis, et les nombres composés : signe,
+   montant et pourcentage entre parenthèses doivent rester d'un bloc, lus
+   de gauche à droite (« +17 153 € (+34 %) »). Les graphiques gardent
+   l'axe du temps de gauche à droite. */
+[dir="rtl"] .aude-select { background-position: left .75rem center; }
+[dir="rtl"] .coll-card:not(.open) .coll-arrow { transform: scaleX(-1); }
+[dir="rtl"] :is(.kpi-delta, .fisc-neg, .fisc-pos) { unicode-bidi: isolate; direction: ltr; }
+
+/* Arabe, chinois, japonais : pas d'espacement entre les lettres (il casse la
+   liaison des lettres arabes) ni de capitales forcées. */
+:root:is([lang="ar"], [lang="zh"], [lang="ja"]) body * { letter-spacing: 0 !important; }
+:root:is([lang="ar"], [lang="zh"], [lang="ja"]) .badge { text-transform: none; }

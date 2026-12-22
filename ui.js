@@ -51,7 +51,7 @@ let _compareId = null;   // id du scénario dont la courbe est superposée au gr
 let _peaReel = null;     // { apport, mensuel } | null
 
 /** « 1 an », « 20 ans » */
-const ans = n => `${n} an${n > 1 ? 's' : ''}`;
+const ans = n => trn(n, '{n} an', '{n} ans');
 
 /* ── Animation des KPI ───────────────────────────────────── */
 const _kpiPrev = {};
@@ -93,7 +93,7 @@ function notifier(message, type = 'ok') {
   else if (type === 'erreur') alert(message);
 }
 
-function confirmer({ titre, message = '', ok = 'Confirmer', danger = false }) {
+function confirmer({ titre, message = '', ok = tr('Confirmer'), danger = false }) {
   if (typeof peaConfirm === 'function') return peaConfirm({ titre, message, ok, danger });
   return Promise.resolve(confirm(message ? `${titre}\n\n${message}` : titre));
 }
@@ -151,7 +151,9 @@ function ouvrirModale(contenu, { large = false, focus = null, surFermeture = nul
 /* ── Slider ──────────────────────────────────────────────── */
 function fillSlider(sl) {
   const pct = ((+sl.value - +sl.min) / (+sl.max - +sl.min)) * 100;
-  sl.style.background = `linear-gradient(to right, var(--brand) ${pct}%, var(--surface-3) ${pct}%)`;
+  /* De droite à gauche (arabe), le curseur part de la droite : la jauge aussi */
+  const sens = PEA_I18N.dir === 'rtl' ? 'left' : 'right';
+  sl.style.background = `linear-gradient(to ${sens}, var(--brand) ${pct}%, var(--surface-3) ${pct}%)`;
 }
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -252,9 +254,9 @@ function updateCtrlValues() {
     const el = document.getElementById(id);
     if (el) el.innerHTML = html;
   };
-  indication('mensuel-hint', `soit <strong>${fmt(p.mensuel * 12)}</strong> par an`);
-  indication('duree-hint',   `jusqu'en <strong>${new Date().getFullYear() + p.duree}</strong>`);
-  indication('apport-hint',  p.apport > 0 ? 'placé dès le premier jour' : 'facultatif');
+  indication('mensuel-hint', tr('soit <strong>{montant}</strong> par an', { montant: fmt(p.mensuel * 12) }));
+  indication('duree-hint',   tr('jusqu\'en <strong>{annee}</strong>', { annee: new Date().getFullYear() + p.duree }));
+  indication('apport-hint',  p.apport > 0 ? tr('placé dès le premier jour') : tr('facultatif'));
 
   // Rendement net : frais déduits, puis inflation déduite (approche multiplicative)
   const netFrais = (1 + p.taux / 100) * (1 - p.frais / 100) - 1;
@@ -263,8 +265,8 @@ function updateCtrlValues() {
      le point qui les sépare est dessiné par la feuille de style, pour ne
      jamais rester seul en fin de ligne. */
   indication('taux-net-hint',
-    `<span>net de frais : <strong>${fmtPct(netFrais * 100, 2)}</strong></span>` +
-    `<span>net d'inflation : <strong>${fmtPct(netReel * 100, 2)}</strong></span>`);
+    `<span>${tr('net de frais : <strong>{taux}</strong>', { taux: fmtPct(netFrais * 100, 2) })}</span>` +
+    `<span>${tr('net d\'inflation : <strong>{taux}</strong>', { taux: fmtPct(netReel * 100, 2) })}</span>`);
 }
 
 /* ── localStorage ────────────────────────────────────────── */
@@ -385,12 +387,12 @@ function setDelta(id, cur, ref, isCur = true, invert = false) {
   }
   if (isCur) {
     const pct    = ref !== 0 ? Math.round(Math.abs(d / ref) * 100) : null;
-    const pctStr = pct != null ? ` (${signe(d)}${pct} %)` : '';
+    const pctStr = pct != null ? ` (${signe(d)}${fmtTaux(pct)})` : '';
     el.textContent = signe(d) + fmtAbs(d) + pctStr;
   } else {
     el.textContent = `${signe(d)}${fmtNb(Math.abs(d), 2)}`;
   }
-  el.title = 'Écart avec le plan par défaut';
+  el.title = tr('Écart avec le plan par défaut');
   const good = invert ? d < 0 : d > 0;
   el.className = 'kpi-delta ' + (good ? 'pos' : 'neg');
 }
@@ -401,30 +403,30 @@ function renderVP() {
   const list  = document.getElementById('vp-list');
   const badge = document.getElementById('vp-count');
   if (!vps.length) {
-    list.innerHTML = `<p class="vp-empty">Aucun versement ponctuel. Ajoutez une prime, un bonus ou un héritage prévu.</p>`;
+    list.innerHTML = `<p class="vp-empty">${tr('Aucun versement ponctuel. Ajoutez une prime, un bonus ou un héritage prévu.')}</p>`;
     badge.textContent = ''; badge.classList.remove('show');
     return;
   }
   list.innerHTML = vps.map(v => `
     <div class="vp-row" data-id="${v.id}">
       <label class="vp-field">
-        <span class="lbl-yr">${v.recurrent ? "Dès l'an" : 'Année'}</span>
+        <span class="lbl-yr">${v.recurrent ? tr("Dès l'an") : tr('Année')}</span>
         <input class="vp-input vp-input-yr vp-yr" type="number" min="1" max="${duree}" value="${v.annee}" inputmode="numeric">
       </label>
       <label class="vp-field">
-        <span>Montant (€)</span>
+        <span>${tr('Montant (€)')}</span>
         <input class="vp-input vp-input-amt vp-amt" type="number" min="0" step="100" value="${v.montant}" inputmode="decimal">
       </label>
       <label class="vp-field vp-field-large">
-        <span>Libellé</span>
-        <input class="vp-input vp-input-lbl vp-lbl" type="text" maxlength="60" placeholder="Prime, bonus, héritage…" value="${escHtml(v.libelle || '')}">
+        <span>${tr('Libellé')}</span>
+        <input class="vp-input vp-input-lbl vp-lbl" type="text" maxlength="60" placeholder="${tr('Prime, bonus, héritage…')}" value="${escHtml(v.libelle || '')}">
       </label>
       <label class="vp-check-col">
-        <span>Récurrent</span>
+        <span>${tr('Récurrent')}</span>
         <input class="cb-custom vp-rec" type="checkbox" ${v.recurrent ? 'checked' : ''}>
       </label>
-      <button class="vp-btn-del" type="button" aria-label="Supprimer ce versement" title="Supprimer">✕</button>
-      <p class="vp-hors" hidden>Au-delà de la durée simulée : ce versement n'est pas pris en compte.</p>
+      <button class="vp-btn-del" type="button" aria-label="${tr('Supprimer ce versement')}" title="${tr('Supprimer')}">✕</button>
+      <p class="vp-hors" hidden>${tr('Au-delà de la durée simulée : ce versement n\'est pas pris en compte.')}</p>
     </div>`).join('');
   badge.textContent = vps.length;
   badge.classList.add('show');
@@ -458,24 +460,24 @@ function renderFisc(gain, final) {
   badge.classList.toggle('show', on && gain > 0);
   if (!on) { div.innerHTML = ''; return; }
   if (gain <= 0) {
-    div.innerHTML = '<p class="annees-hint">Pas de plus-value dans cette simulation : aucun prélèvement à la sortie.</p>';
+    div.innerHTML = `<p class="annees-hint">${tr('Pas de plus-value dans cette simulation : aucun prélèvement à la sortie.')}</p>`;
     return;
   }
   div.innerHTML = `
     <div class="fisc-comparison">
       <div class="fisc-box mieux">
-        <div class="fisc-box-title">PEA — retrait après 5 ans</div>
-        <div class="fisc-line"><span class="fisc-lbl">Plus-value brute</span><span>${fmt(gain)}</span></div>
-        <div class="fisc-line"><span class="fisc-lbl">Prélèvements sociaux (${txPS})</span><span class="fisc-neg">− ${fmt(psPS)}</span></div>
-        <div class="fisc-line fisc-line-total"><span class="fisc-lbl">Capital net</span><span class="fisc-pos">${fmt(netPEA)}</span></div>
+        <div class="fisc-box-title">${tr('PEA — retrait après 5 ans')}</div>
+        <div class="fisc-line"><span class="fisc-lbl">${tr('Plus-value brute')}</span><span>${fmt(gain)}</span></div>
+        <div class="fisc-line"><span class="fisc-lbl">${tr('Prélèvements sociaux ({taux})', { taux: txPS })}</span><span class="fisc-neg">− ${fmt(psPS)}</span></div>
+        <div class="fisc-line fisc-line-total"><span class="fisc-lbl">${tr('Capital net')}</span><span class="fisc-pos">${fmt(netPEA)}</span></div>
       </div>
       <div class="fisc-box">
-        <div class="fisc-box-title">Compte-titres ordinaire (CTO)</div>
-        <div class="fisc-line"><span class="fisc-lbl">Plus-value brute</span><span>${fmt(gain)}</span></div>
-        <div class="fisc-line"><span class="fisc-lbl">Flat tax (${txPFU})</span><span class="fisc-neg">− ${fmt(flat)}</span></div>
-        <div class="fisc-line fisc-line-total"><span class="fisc-lbl">Capital net</span><span>${fmt(netCTO)}</span></div>
+        <div class="fisc-box-title">${tr('Compte-titres ordinaire (CTO)')}</div>
+        <div class="fisc-line"><span class="fisc-lbl">${tr('Plus-value brute')}</span><span>${fmt(gain)}</span></div>
+        <div class="fisc-line"><span class="fisc-lbl">${tr('Flat tax ({taux})', { taux: txPFU })}</span><span class="fisc-neg">− ${fmt(flat)}</span></div>
+        <div class="fisc-line fisc-line-total"><span class="fisc-lbl">${tr('Capital net')}</span><span>${fmt(netCTO)}</span></div>
       </div>
-      <div class="fisc-avantage">Avantage fiscal du PEA sur le compte-titres : <strong>+ ${fmt(netPEA - netCTO)}</strong></div>
+      <div class="fisc-avantage">${tr('Avantage fiscal du PEA sur le compte-titres : <strong>+ {montant}</strong>', { montant: fmt(netPEA - netCTO) })}</div>
     </div>`;
 }
 
@@ -490,44 +492,44 @@ function renderPlafond(d, plafond, couple, p) {
   fill.className = 'plafond-fill' + (pct >= 100 ? ' full' : pct >= 80 ? ' warn' : '');
   fill.parentElement.setAttribute('aria-valuenow', Math.round(pct));
   fill.parentElement.setAttribute('aria-valuetext',
-    `${fmt(versNets)} versés sur ${fmt(plafond)} de plafond`);
+    tr('{verses} versés sur {plafond} de plafond', { verses: fmt(versNets), plafond: fmt(plafond) }));
 
   document.getElementById('plafond-verse-lbl').textContent = fmt(versNets);
-  document.getElementById('plafond-pct-lbl').textContent   =
-    `${pct.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
+  document.getElementById('plafond-pct-lbl').textContent   = fmtTaux(Math.round(pct * 10) / 10);
   document.getElementById('plafond-max-lbl').textContent   = fmt(plafond);
 
   // Badge statut
   const badge = document.getElementById('plafond-badge');
   if (d.plafondAn != null) {
-    badge.textContent = d.plafondAn === 0 ? 'Atteint dès le départ' : `Atteint en année ${d.plafondAn}`;
+    badge.textContent = d.plafondAn === 0 ? tr('Atteint dès le départ') : tr('Atteint en année {n}', { n: d.plafondAn });
     badge.className   = 'plafond-status-badge full-badge';
   } else if (pct >= 80) {
-    badge.textContent = `${Math.round(pct)} % — bientôt atteint`;
+    badge.textContent = tr('{pct} — bientôt atteint', { pct: fmtTaux(Math.round(pct)) });
     badge.className   = 'plafond-status-badge warn-badge';
   } else {
-    badge.textContent = `${Math.round(pct)} % utilisé`;
+    badge.textContent = tr('{pct} utilisé', { pct: fmtTaux(Math.round(pct)) });
     badge.className   = 'plafond-status-badge ok-badge';
   }
 
   // Message contextuel
   const info = document.getElementById('plafond-info');
   if (d.plafondAn != null) {
-    const anTxt   = d.plafondAn === 0 ? 'dès l\'apport initial' : `en année ${d.plafondAn}`;
     const reste   = p.duree - d.plafondAn;
     const suite   = reste > 0
-      ? ` Pendant les ${ans(reste)} qui suivent, le PEA ne grandit plus que par ses gains.` : '';
+      ? ' ' + tr('Pendant les {duree} qui suivent, le PEA ne grandit plus que par ses gains.', { duree: ans(reste) }) : '';
     const conseil = document.getElementById('cb-aude').checked
-      ? 'Le surplus est versé dans votre enveloppe complémentaire.'
-      : 'Activez « Au-delà du plafond » pour continuer à épargner dans une autre enveloppe.';
-    info.innerHTML = `⚠ Plafond atteint ${anTxt}.${suite} ${conseil}`;
+      ? tr('Le surplus est versé dans votre enveloppe complémentaire.')
+      : tr('Activez « Au-delà du plafond » pour continuer à épargner dans une autre enveloppe.');
+    const atteint = d.plafondAn === 0 ? tr('⚠ Plafond atteint dès l\'apport initial.')
+      : tr('⚠ Plafond atteint en année {n}.', { n: d.plafondAn });
+    info.innerHTML = `${atteint}${suite} ${conseil}`;
     info.className = 'plafond-info warn';
   } else {
     const restant = plafond - versNets;
     const coupleHint = !couple
-      ? ' En couple, deux PEA portent ce plafond à 300 000 €.'
+      ? ' ' + tr('En couple, deux PEA portent ce plafond à {plafond}.', { plafond: fmt(PLAFONDS.couple) })
       : '';
-    info.innerHTML = `Il vous reste <strong>${fmt(restant)}</strong> de capacité de versement sur la durée simulée.${coupleHint}`;
+    info.innerHTML = tr('Il vous reste <strong>{montant}</strong> de capacité de versement sur la durée simulée.', { montant: fmt(restant) }) + coupleHint;
     info.className = 'plafond-info ok';
   }
 }
@@ -549,7 +551,7 @@ function renderAuDela(d) {
   const fiscalDiv = document.getElementById('aude-fiscal');
   if (!enabled) { fiscalDiv.innerHTML = ''; return; }
   if ((d.capAuDelaFinal || 0) <= 0) {
-    fiscalDiv.innerHTML = '<p class="annees-hint">Le plafond du PEA n\'est pas atteint dans cette simulation : rien n\'est versé dans l\'enveloppe complémentaire.</p>';
+    fiscalDiv.innerHTML = `<p class="annees-hint">${tr('Le plafond du PEA n\'est pas atteint dans cette simulation : rien n\'est versé dans l\'enveloppe complémentaire.')}</p>`;
     return;
   }
   if ((d.gainAuDela || 0) <= 0) { fiscalDiv.innerHTML = ''; return; }
@@ -563,19 +565,23 @@ function renderAuDela(d) {
      fiscale écrite en clair — elle change quand un plafond est dépassé. */
   const irAV = fmtTaux((TAUX_AV_8ANS - PS_AV) * 100), irAVHaut = fmtTaux((TAUX_AV_8ANS_AU_DELA - PS_AV) * 100);
   const envs = [
-    { cle: 'cto', nom: 'Compte-titres', court: 'un compte-titres',
-      regle: `Flat tax de ${fmtTaux(FLAT_TAX * 100)} sur la plus-value.`,
+    { cle: 'cto', nom: tr('Compte-titres'), court: tr('un compte-titres'),
+      regle: tr('Flat tax de {taux} sur la plus-value.', { taux: fmtTaux(FLAT_TAX * 100) }),
       impot: fisc.impotCTO, net: fisc.netCTO_ade },
-    { cle: 'av', nom: 'Assurance-vie de plus de 8 ans', court: 'une assurance-vie',
-      regle: `${fmtTaux(PS_AV * 100)} de prélèvements sociaux sur la plus-value, et l'impôt sur ce qui dépasse ${fmt(fisc.abattement)} d'abattement : `
+    { cle: 'av', nom: tr('Assurance-vie de plus de 8 ans'), court: tr('une assurance-vie'),
+      regle: tr('{ps} de prélèvements sociaux sur la plus-value, et l\'impôt sur ce qui dépasse {abattement} d\'abattement : ',
+                { ps: fmtTaux(PS_AV * 100), abattement: fmt(fisc.abattement) })
         + (fisc.avAuDelaDuSeuil
-          ? `${irAV} pour la part des ${fmt(fisc.seuilAV)} premiers euros versés, ${irAVHaut} au-delà.`
+          ? tr('{taux} pour la part des {seuil} premiers euros versés, {tauxHaut} au-delà.',
+               { taux: irAV, seuil: fmt(fisc.seuilAV), tauxHaut: irAVHaut })
           : `${irAV}.`),
       impot: fisc.impotAV, net: fisc.netAV_ade },
-    { cle: 'peapme', nom: 'PEA-PME', court: 'un PEA-PME',
+    { cle: 'peapme', nom: tr('PEA-PME'), court: tr('un PEA-PME'),
       regle: fisc.pmeSature
-        ? `${fmtTaux(PS_PEA * 100)} de prélèvements sociaux sur les ${fmt(fisc.plafondPME)} qu'il peut recevoir ; les ${fmt(fisc.verseHorsPME)} suivants partent sur un compte-titres (${fmtTaux(FLAT_TAX * 100)}).`
-        : `${fmtTaux(PS_PEA * 100)} de prélèvements sociaux, comme le PEA — dans la limite de ${fmt(fisc.plafondPME)} de versements.`,
+        ? tr('{ps} de prélèvements sociaux sur les {plafond} qu\'il peut recevoir ; les {surplus} suivants partent sur un compte-titres ({pfu}).',
+             { ps: fmtTaux(PS_PEA * 100), plafond: fmt(fisc.plafondPME), surplus: fmt(fisc.verseHorsPME), pfu: fmtTaux(FLAT_TAX * 100) })
+        : tr('{ps} de prélèvements sociaux, comme le PEA — dans la limite de {plafond} de versements.',
+             { ps: fmtTaux(PS_PEA * 100), plafond: fmt(fisc.plafondPME) }),
       impot: fisc.impotPEAPME, net: fisc.netPEAPME_ade },
   ];
 
@@ -585,17 +591,17 @@ function renderAuDela(d) {
 
   const fiches = envs.map(e => {
     const ecart = e.net - refNet;
-    const puces = (e === choisie ? '<span class="chip-choix">votre choix</span>' : '')
-      + (e === best && best.net > refNet + 0.5 ? '<span class="chip-mieux">le plus avantageux</span>' : '');
+    const puces = (e === choisie ? `<span class="chip-choix">${tr('votre choix')}</span>` : '')
+      + (e === best && best.net > refNet + 0.5 ? `<span class="chip-mieux">${tr('le plus avantageux')}</span>` : '');
     return `
       <div class="fisc-box env-box${e === choisie ? ' choisie' : ''}${e === best ? ' mieux' : ''}">
         <div class="fisc-box-title">${e.nom}</div>
         <div class="env-chips${puces ? '' : ' vide'}">${puces}</div>
         <p class="env-regle">${e.regle}</p>
-        <div class="fisc-line"><span class="fisc-lbl">Impôt à la sortie</span><span class="fisc-neg">− ${fmt(e.impot)}</span></div>
-        <div class="fisc-line fisc-line-total"><span class="fisc-lbl">Capital net</span><span>${fmt(e.net)}</span></div>
-        <div class="fisc-line"><span class="fisc-lbl">Face au compte-titres</span>
-          <span class="${ecart > 0.5 ? 'fisc-pos' : ecart < -0.5 ? 'fisc-neg' : 'fisc-lbl'}">${e.cle === 'cto' ? 'référence' : signe(ecart) + fmtAbs(ecart)}</span></div>
+        <div class="fisc-line"><span class="fisc-lbl">${tr('Impôt à la sortie')}</span><span class="fisc-neg">− ${fmt(e.impot)}</span></div>
+        <div class="fisc-line fisc-line-total"><span class="fisc-lbl">${tr('Capital net')}</span><span>${fmt(e.net)}</span></div>
+        <div class="fisc-line"><span class="fisc-lbl">${tr('Face au compte-titres')}</span>
+          <span class="${ecart > 0.5 ? 'fisc-pos' : ecart < -0.5 ? 'fisc-neg' : 'fisc-lbl'}">${e.cle === 'cto' ? tr('référence') : signe(ecart) + fmtAbs(ecart)}</span></div>
       </div>`;
   }).join('');
 
@@ -605,15 +611,14 @@ function renderAuDela(d) {
 
   fiscalDiv.innerHTML = `
     <p class="annees-hint env-intro">
-      Au terme, le complément contient <strong>${fmt(fisc.capAuDela)}</strong>, dont
-      <strong>${fmt(fisc.gainAuDela)}</strong> de plus-value. Ce qu'il en reste une fois l'impôt payé,
-      selon l'enveloppe :
+      ${tr('Au terme, le complément contient <strong>{capital}</strong>, dont <strong>{gain}</strong> de plus-value. Ce qu\'il en reste une fois l\'impôt payé, selon l\'enveloppe :',
+           { capital: fmt(fisc.capAuDela), gain: fmt(fisc.gainAuDela) })}
     </p>
     <div class="env-grid">${fiches}</div>
     <div class="fisc-table-footer">
-      PEA + ${choisie.court}, impôts payés : <strong>${fmt(totalNet)}</strong>
-      · soit ${signe(economie)} ${fmtAbs(economie)} par rapport à tout placer sur un compte-titres${mieux > 0.5
-        ? `<br><span class="env-mieux-note">Avec ${best.court} à la place : ${fmt(mieux)} de plus.</span>` : ''}
+      ${tr('PEA + {enveloppe}, impôts payés : <strong>{total}</strong>', { enveloppe: choisie.court, total: fmt(totalNet) })}
+      · ${tr('soit {ecart} par rapport à tout placer sur un compte-titres', { ecart: `${signe(economie)} ${fmtAbs(economie)}` })}${mieux > 0.5
+        ? `<br><span class="env-mieux-note">${tr('Avec {enveloppe} à la place : {montant} de plus.', { enveloppe: best.court, montant: fmt(mieux) })}</span>` : ''}
     </div>`;
 }
 
@@ -650,18 +655,19 @@ function renderRente(d, p) {
   if (epuise) {
     const a    = Math.floor(r.moisEpuisement / 12);
     const mois = r.moisEpuisement % 12;
-    dureeTxt = a > 0 ? `${ans(a)}${mois ? ` ${mois} mois` : ''}` : `${mois} mois`;
-    dureeSub = 'avant épuisement du capital';
+    const enMois = trn(mois, '{n} mois', '{n} mois');
+    dureeTxt = a > 0 ? `${ans(a)}${mois ? ` ${enMois}` : ''}` : enMois;
+    dureeSub = tr('avant épuisement du capital');
   } else {
-    dureeTxt = '50 ans et plus';
-    dureeSub = `capital restant au bout de 50 ans : ${fmt(r.capFinal)}`;
+    dureeTxt = tr('50 ans et plus');
+    dureeSub = tr('capital restant au bout de 50 ans : {montant}', { montant: fmt(r.capFinal) });
   }
 
-  badge.textContent = epuise ? dureeTxt : '50 ans et +';
+  badge.textContent = epuise ? dureeTxt : tr('50 ans et +');
   badge.classList.add('show');
 
   const renteFinaleTxt = o.indexer && !epuise
-    ? ` · rente revalorisée : ${fmt(r.renteFinale)}/mois au bout de 50 ans`
+    ? ' · ' + tr('rente revalorisée : {montant}/mois au bout de 50 ans', { montant: fmt(r.renteFinale) })
     : '';
 
   /* La couleur dit l'état (le capital tient, ou s'épuise) ; les autres
@@ -669,24 +675,24 @@ function renderRente(d, p) {
   resDiv.innerHTML = `
     <div class="kpi-grid">
       <div class="kpi ${epuise ? 'gold' : 'green'}">
-        <div class="kpi-label">Durée du capital</div>
+        <div class="kpi-label">${tr('Durée du capital')}</div>
         <div class="kpi-value">${dureeTxt}</div>
         <div class="kpi-sub">${dureeSub}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Rente soutenable 50 ans</div>
+        <div class="kpi-label">${tr('Rente soutenable 50 ans')}</div>
         <div class="kpi-value">${fmt(renteMax)}</div>
-        <div class="kpi-sub">nets par mois sans épuiser le capital</div>
+        <div class="kpi-sub">${tr('nets par mois sans épuiser le capital')}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Total retiré (net)</div>
+        <div class="kpi-label">${tr('Total retiré (net)')}</div>
         <div class="kpi-value">${fmt(r.retraitNetTotal)}</div>
-        <div class="kpi-sub">sur la période simulée${renteFinaleTxt}</div>
+        <div class="kpi-sub">${tr('sur la période simulée')}${renteFinaleTxt}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Prélèvements sociaux</div>
+        <div class="kpi-label">${tr('Prélèvements sociaux')}</div>
         <div class="kpi-value">${fmt(r.psTotal)}</div>
-        <div class="kpi-sub">${fmtTaux(PS_PEA * 100)} sur la part de plus-value</div>
+        <div class="kpi-sub">${tr('{taux} sur la part de plus-value', { taux: fmtTaux(PS_PEA * 100) })}</div>
       </div>
     </div>`;
 
@@ -726,28 +732,28 @@ function renderMC(p, regulier, plafond) {
   const pPerte = Math.round(mc.probPerte * 100);
   const objectifHtml = mc.probObjectif != null ? `
       <div class="kpi">
-        <div class="kpi-label">Objectif de ${fmt(o.objectif)}</div>
-        <div class="kpi-value">${Math.round(mc.probObjectif * 100)} %</div>
-        <div class="kpi-sub">des trajectoires l'atteignent en ${ans(p.duree)}</div>
+        <div class="kpi-label">${tr('Objectif de {montant}', { montant: fmt(o.objectif) })}</div>
+        <div class="kpi-value">${fmtTaux(Math.round(mc.probObjectif * 100))}</div>
+        <div class="kpi-sub">${tr('des trajectoires l\'atteignent en {duree}', { duree: ans(p.duree) })}</div>
       </div>` : '';
 
   resDiv.innerHTML = `
     <div class="kpi-grid">
       <div class="kpi s1">
-        <div class="kpi-label">Médiane à terme</div>
+        <div class="kpi-label">${tr('Médiane à terme')}</div>
         <div class="kpi-value">${fmt(mc.medianeFinale)}</div>
-        <div class="kpi-sub">une trajectoire sur deux fait mieux</div>
+        <div class="kpi-sub">${tr('une trajectoire sur deux fait mieux')}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Fourchette probable</div>
+        <div class="kpi-label">${tr('Fourchette probable')}</div>
         <div class="kpi-value long">${fmt(mc.p10Final)} – ${fmt(mc.p90Final)}</div>
-        <div class="kpi-sub">80 % des trajectoires entre ces bornes</div>
+        <div class="kpi-sub">${tr('80 % des trajectoires entre ces bornes')}</div>
       </div>
       ${objectifHtml}
       <div class="kpi ${pPerte > 15 ? 'red' : pPerte > 0 ? 'gold' : 'green'}">
-        <div class="kpi-label">Risque de moins-value</div>
-        <div class="kpi-value">${pPerte} %</div>
-        <div class="kpi-sub">de finir sous les ${fmt(mc.verséTotal)} versés</div>
+        <div class="kpi-label">${tr('Risque de moins-value')}</div>
+        <div class="kpi-value">${fmtTaux(pPerte)}</div>
+        <div class="kpi-sub">${tr('de finir sous les {montant} versés', { montant: fmt(mc.verséTotal) })}</div>
       </div>
     </div>`;
 
@@ -790,37 +796,36 @@ function renderBacktest(p, dRef, plafond) {
   resDiv.innerHTML = `
     <div class="kpi-grid">
       <div class="kpi">
-        <div class="kpi-label">Capital obtenu</div>
+        <div class="kpi-label">${tr('Capital obtenu')}</div>
         <div class="kpi-value">${fmt(bt.final)}</div>
-        <div class="kpi-sub">${ans(bt.duree)} de marchés réels (${bt.anneeDebut}–${bt.anneeFin})</div>
+        <div class="kpi-sub">${tr('{duree} de marchés réels ({debut}–{fin})', { duree: ans(bt.duree), debut: bt.anneeDebut, fin: bt.anneeFin })}</div>
       </div>
       <div class="kpi ${ecart >= 0 ? 'green' : 'red'}">
-        <div class="kpi-label">Écart avec votre plan à ${fmtTaux(p.taux)}</div>
+        <div class="kpi-label">${tr('Écart avec votre plan à {taux}', { taux: fmtTaux(p.taux) })}</div>
         <div class="kpi-value">${signe(ecart)}${fmtAbs(ecart)}</div>
-        <div class="kpi-sub">au même horizon de ${ans(bt.duree)}</div>
+        <div class="kpi-sub">${tr('au même horizon de {duree}', { duree: ans(bt.duree) })}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Rendement annualisé</div>
+        <div class="kpi-label">${tr('Rendement annualisé')}</div>
         <div class="kpi-value">${bt.tri != null ? fmtPct(bt.tri) : '—'}</div>
-        <div class="kpi-sub">de vos versements, frais déduits (${fmt(bt.versé)} versés)</div>
+        <div class="kpi-sub">${tr('de vos versements, frais déduits ({montant} versés)', { montant: fmt(bt.versé) })}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Pire année traversée</div>
+        <div class="kpi-label">${tr('Pire année traversée')}</div>
         <div class="kpi-value">${pire > 0 ? '+' : ''}${fmtTaux(pire)}</div>
-        <div class="kpi-sub">en ${bt.pireAnnee.annee}</div>
+        <div class="kpi-sub">${tr('en {annee}', { annee: bt.pireAnnee.annee })}</div>
       </div>
     </div>
-    ${bt.tronque ? `<p class="annees-hint bt-note">Les données historiques s'arrêtent en
-      ${HISTO_MSCI_WORLD[HISTO_MSCI_WORLD.length - 1].annee} : backtest limité à
-      ${ans(bt.duree)} sur les ${p.duree} du plan.</p>` : ''}
+    ${bt.tronque ? `<p class="annees-hint bt-note">${tr('Les données historiques s\'arrêtent en {annee} : backtest limité à {duree} sur les {total} du plan.',
+        { annee: HISTO_MSCI_WORLD[HISTO_MSCI_WORLD.length - 1].annee, duree: ans(bt.duree), total: p.duree })}</p>` : ''}
     <div class="bt-actions">
       <button class="preset-btn" type="button" data-action="bt-trace">${_btLigneTracee
-        ? '📈 Voir sur « Évolution du capital »' : '📈 Tracer sur « Évolution du capital »'}</button>
-      ${_btLigneTracee ? '<button class="preset-btn" type="button" data-action="bt-clear">✕ Retirer la courbe</button>' : ''}
+        ? tr('📈 Voir sur « Évolution du capital »') : tr('📈 Tracer sur « Évolution du capital »')}</button>
+      ${_btLigneTracee ? `<button class="preset-btn" type="button" data-action="bt-clear">${tr('✕ Retirer la courbe')}</button>` : ''}
     </div>`;
 
   /* Si la courbe est déjà tracée, la tenir à jour avec les nouveaux paramètres */
-  if (_btLigneTracee) addComparisonLine(bt.totL, bt.yrs, `Backtest ${bt.anneeDebut}`);
+  if (_btLigneTracee) addComparisonLine(bt.totL, bt.yrs, tr('Backtest {annee}', { annee: bt.anneeDebut }));
 }
 
 /* ── Utilitaire XSS ──────────────────────────────────────── */
@@ -844,7 +849,7 @@ function saveScenarios(arr) {
     localStorage.setItem(LS_SCENARIOS, JSON.stringify(arr));
     return true;
   } catch (_) {
-    notifier('Enregistrement impossible : le stockage du navigateur est plein ou bloqué. Supprimez d\'anciens scénarios.', 'erreur');
+    notifier(tr('Enregistrement impossible : le stockage du navigateur est plein ou bloqué. Supprimez d\'anciens scénarios.'), 'erreur');
     return false;
   }
 }
@@ -881,14 +886,14 @@ function renderScenariosList() {
   if (hint) {
     const reste = MAX_SCENARIOS - arr.length;
     hint.textContent = reste <= 0
-      ? `Limite atteinte (${MAX_SCENARIOS} scénarios)`
+      ? tr('Limite atteinte ({n} scénarios)', { n: MAX_SCENARIOS })
       : reste <= 2
-        ? `${reste} emplacement${reste > 1 ? 's' : ''} restant${reste > 1 ? 's' : ''}`
+        ? trn(reste, '{n} emplacement restant', '{n} emplacements restants')
         : '';
   }
 
   if (!arr.length) {
-    list.innerHTML = '<p class="scenarios-empty">Aucun scénario sauvegardé. Enregistrez vos réglages actuels pour les retrouver plus tard ou les comparer à une autre stratégie.</p>';
+    list.innerHTML = `<p class="scenarios-empty">${tr('Aucun scénario sauvegardé. Enregistrez vos réglages actuels pour les retrouver plus tard ou les comparer à une autre stratégie.')}</p>`;
     return;
   }
 
@@ -896,7 +901,7 @@ function renderScenariosList() {
     const pm      = sc.parametres || {};
     const kpi     = sc.resultats_kpi || {};
     const compare = sc.id === _compareId;
-    const dateStr = new Date(sc.date_modification).toLocaleString('fr-FR', {
+    const dateStr = new Date(sc.date_modification).toLocaleString(_locale(), {
       day: '2-digit', month: '2-digit', year: 'numeric',
       hour: '2-digit', minute: '2-digit',
     });
@@ -904,21 +909,21 @@ function renderScenariosList() {
     <div class="scenario-save-card${compare ? ' compare' : ''}" data-id="${sc.id}">
       <div class="sc-card-header">
         <div class="sc-card-name">${escHtml(sc.nom)}</div>
-        <div class="sc-card-date">Modifié le ${dateStr}</div>
+        <div class="sc-card-date">${tr('Modifié le {date}', { date: dateStr })}</div>
       </div>
       <div class="sc-card-kpis">
-        <span class="sc-kpi"><span class="sc-kpi-lbl">Versement</span>${fmt(+pm.mensuel || 0)}/mois</span>
-        <span class="sc-kpi"><span class="sc-kpi-lbl">Rendement</span>${fmtTaux(+pm.taux || 0)}</span>
-        <span class="sc-kpi"><span class="sc-kpi-lbl">Durée</span>${ans(+pm.duree || 0)}</span>
-        <span class="sc-kpi"><span class="sc-kpi-lbl">Capital final</span>${fmt(+kpi.final || 0)}</span>
+        <span class="sc-kpi"><span class="sc-kpi-lbl">${tr('Versement')}</span>${tr('{montant}/mois', { montant: fmt(+pm.mensuel || 0) })}</span>
+        <span class="sc-kpi"><span class="sc-kpi-lbl">${tr('Rendement')}</span>${fmtTaux(+pm.taux || 0)}</span>
+        <span class="sc-kpi"><span class="sc-kpi-lbl">${tr('Durée')}</span>${ans(+pm.duree || 0)}</span>
+        <span class="sc-kpi"><span class="sc-kpi-lbl">${tr('Capital final')}</span>${fmt(+kpi.final || 0)}</span>
       </div>
       <div class="sc-card-actions">
-        <button class="sc-btn" type="button" data-action="load">📂 Charger</button>
-        <button class="sc-btn" type="button" data-action="rename">✏️ Renommer</button>
+        <button class="sc-btn" type="button" data-action="load">${tr('📂 Charger')}</button>
+        <button class="sc-btn" type="button" data-action="rename">${tr('✏️ Renommer')}</button>
         ${compare
-          ? '<button class="sc-btn sc-btn-compare" type="button" data-action="uncompare" aria-pressed="true">✕ Retirer la comparaison</button>'
-          : '<button class="sc-btn sc-btn-compare" type="button" data-action="compare" aria-pressed="false">📋 Comparer</button>'}
-        <button class="sc-btn sc-btn-del" type="button" data-action="del">🗑️ Supprimer</button>
+          ? `<button class="sc-btn sc-btn-compare" type="button" data-action="uncompare" aria-pressed="true">${tr('✕ Retirer la comparaison')}</button>`
+          : `<button class="sc-btn sc-btn-compare" type="button" data-action="compare" aria-pressed="false">${tr('📋 Comparer')}</button>`}
+        <button class="sc-btn sc-btn-del" type="button" data-action="del">${tr('🗑️ Supprimer')}</button>
       </div>
     </div>`;
   }).join('');
@@ -934,9 +939,9 @@ function demanderNom({ titre, libelle, valeur, ok }) {
         <h2 class="modal-title" id="modale-titre">${titre}</h2>
         <label class="modal-lbl" for="modale-nom">${libelle}</label>
         <input class="modal-input" type="text" id="modale-nom" maxlength="50" autocomplete="off"
-               placeholder="Nom…" value="${escHtml(valeur)}">
+               placeholder="${tr('Nom…')}" value="${escHtml(valeur)}">
         <div class="modal-footer">
-          <button type="button" class="modal-btn-cancel" data-fermer>Annuler</button>
+          <button type="button" class="modal-btn-cancel" data-fermer>${tr('Annuler')}</button>
           <button type="submit" class="modal-btn-primary">${ok}</button>
         </div>
       </form>`, { focus: '#modale-nom', surFermeture: () => resolve(nom) });
@@ -956,13 +961,17 @@ function demanderNom({ titre, libelle, valeur, ok }) {
 
 async function saveScenario() {
   if (loadScenarios().length >= MAX_SCENARIOS) {
-    notifier(`Limite de ${MAX_SCENARIOS} scénarios atteinte : supprimez-en un pour en enregistrer un nouveau.`, 'erreur');
+    notifier(tr('Limite de {n} scénarios atteinte : supprimez-en un pour en enregistrer un nouveau.', { n: MAX_SCENARIOS }), 'erreur');
     return;
   }
   const now     = new Date();
-  const propose = `Scénario du ${now.toLocaleDateString('fr-FR')} ${String(now.getHours()).padStart(2, '0')}h${String(now.getMinutes()).padStart(2, '0')}`;
+  /* « 14h05 » en français ; ailleurs, l'heure à la façon de la langue */
+  const heure   = _locale() === 'fr-FR'
+    ? `${String(now.getHours()).padStart(2, '0')}h${String(now.getMinutes()).padStart(2, '0')}`
+    : now.toLocaleTimeString(_locale(), { hour: '2-digit', minute: '2-digit' });
+  const propose = tr('Scénario du {date} {heure}', { date: now.toLocaleDateString(_locale()), heure });
   const nom = await demanderNom({
-    titre: 'Sauvegarder ce scénario', libelle: 'Nom du scénario', valeur: propose, ok: 'Enregistrer',
+    titre: tr('Sauvegarder ce scénario'), libelle: tr('Nom du scénario'), valeur: propose, ok: tr('Enregistrer'),
   });
   if (nom == null) return;
 
@@ -988,14 +997,14 @@ async function saveScenario() {
   if (!saveScenarios(arr)) return;
   renderScenariosList();
   setColl('coll-scenarios', true);
-  notifier(`Scénario « ${nom} » enregistré`);
+  notifier(tr('Scénario « {nom} » enregistré', { nom }));
 }
 
 async function renameScenario(id) {
   const sc = loadScenarios().find(s => s.id === id);
   if (!sc) return;
   const nom = await demanderNom({
-    titre: 'Renommer le scénario', libelle: 'Nouveau nom', valeur: sc.nom, ok: 'Renommer',
+    titre: tr('Renommer le scénario'), libelle: tr('Nouveau nom'), valeur: sc.nom, ok: tr('Renommer'),
   });
   if (nom == null || nom === sc.nom) return;
   const arr = loadScenarios();
@@ -1013,15 +1022,15 @@ async function deleteScenario(id) {
   const sc = loadScenarios().find(s => s.id === id);
   if (!sc) return;
   const oui = await confirmer({
-    titre: `Supprimer « ${sc.nom} » ?`,
-    message: 'Ce scénario sauvegardé sera définitivement effacé.',
-    ok: 'Supprimer', danger: true,
+    titre: tr('Supprimer « {nom} » ?', { nom: sc.nom }),
+    message: tr('Ce scénario sauvegardé sera définitivement effacé.'),
+    ok: tr('Supprimer'), danger: true,
   });
   if (!oui) return;
   if (_compareId === id) stopCompare();
   saveScenarios(loadScenarios().filter(s => s.id !== id));
   renderScenariosList();
-  notifier('Scénario supprimé');
+  notifier(tr('Scénario supprimé'));
 }
 
 /* Ce qui est à l'écran existe-t-il ailleurs ? Oui si c'est le plan par
@@ -1040,9 +1049,9 @@ async function loadScenario(id) {
 
   if (!etatCourantSauvegarde()) {
     const oui = await confirmer({
-      titre: `Charger « ${sc.nom} » ?`,
-      message: 'Vos réglages actuels ne sont pas sauvegardés : ils seront remplacés par ceux de ce scénario.',
-      ok: 'Charger',
+      titre: tr('Charger « {nom} » ?', { nom: sc.nom }),
+      message: tr('Vos réglages actuels ne sont pas sauvegardés : ils seront remplacés par ceux de ce scénario.'),
+      ok: tr('Charger'),
     });
     if (!oui) return;
   }
@@ -1078,7 +1087,7 @@ async function loadScenario(id) {
   if (pm.rente) applyRenteOpts(pm.rente);
   _peaReel = null;
   computeAndRender();
-  notifier(`Scénario « ${sc.nom} » chargé`);
+  notifier(tr('Scénario « {nom} » chargé', { nom: sc.nom }));
 }
 
 /* Superpose au graphique la courbe d'un scénario sauvegardé et, sauf
@@ -1116,16 +1125,16 @@ function startCompare(id, { tableau = true } = {}) {
 
   const nomB = escHtml(sc.nom);
   const lignes = [
-    { lbl: 'Capital final',     a: dA.final,     b: dB.final },
-    { lbl: 'Plus-value brute',  a: dA.gain,      b: dB.gain },
-    { lbl: 'Valeur réelle',     a: dA.reel,      b: dB.reel },
-    { lbl: 'Total versé',       a: dA.versé,     b: dB.versé,    neutre: true },
-    { lbl: 'Multiplicateur',    a: dA.mult,      b: dB.mult,     f: v => `× ${fmtNb(v, 2)}`,
+    { lbl: tr('Capital final'),     a: dA.final,     b: dB.final },
+    { lbl: tr('Plus-value brute'),  a: dA.gain,      b: dB.gain },
+    { lbl: tr('Valeur réelle'),     a: dA.reel,      b: dB.reel },
+    { lbl: tr('Total versé'),       a: dA.versé,     b: dB.versé,    neutre: true },
+    { lbl: tr('Multiplicateur'),    a: dA.mult,      b: dB.mult,     f: v => `× ${fmtNb(v, 2)}`,
       ecartF: e => `${signe(e)}${fmtNb(Math.abs(e), 2)}` },
-    { lbl: 'Frais ETF cumulés', a: dA.fraisTot,  b: dB.fraisTot, inverse: true },
-    { lbl: 'Durée',             a: p.duree,      b: +pm.duree,   f: ans,                    sansEcart: true },
-    { lbl: 'Versement mensuel', a: p.mensuel,    b: +pm.mensuel, f: v => `${fmt(v)}/mois`,  sansEcart: true },
-    { lbl: 'Rendement moyen',   a: dA.tauxMoyen, b: dB.tauxMoyen, f: v => fmtPct(v),        sansEcart: true },
+    { lbl: tr('Frais ETF cumulés'), a: dA.fraisTot,  b: dB.fraisTot, inverse: true },
+    { lbl: tr('Durée'),             a: p.duree,      b: +pm.duree,   f: ans,                    sansEcart: true },
+    { lbl: tr('Versement mensuel'), a: p.mensuel,    b: +pm.mensuel, f: v => tr('{montant}/mois', { montant: fmt(v) }), sansEcart: true },
+    { lbl: tr('Rendement moyen'),   a: dA.tauxMoyen, b: dB.tauxMoyen, f: v => fmtPct(v),        sansEcart: true },
   ];
 
   const rows = lignes.map(l => {
@@ -1142,24 +1151,24 @@ function startCompare(id, { tableau = true } = {}) {
   }).join('');
 
   const durationNote = p.duree !== +pm.duree
-    ? `<p class="compare-duration-note">⚠ Durées différentes : ${ans(p.duree)} pour vos réglages actuels, ${ans(+pm.duree)} pour ce scénario.</p>`
+    ? `<p class="compare-duration-note">${tr('⚠ Durées différentes : {actuel} pour vos réglages actuels, {scenario} pour ce scénario.', { actuel: ans(p.duree), scenario: ans(+pm.duree) })}</p>`
     : '';
 
   const { fond, fermer } = ouvrirModale(`
-    <h2 class="modal-title" id="modale-titre">Vos réglages actuels face à « ${nomB} »</h2>
+    <h2 class="modal-title" id="modale-titre">${tr('Vos réglages actuels face à « {nom} »', { nom: nomB })}</h2>
     ${durationNote}
     <div class="compare-table-wrap">
       <table class="compare-table">
         <thead><tr>
-          <th>Indicateur</th><th>Actuel</th><th>${nomB}</th><th>Écart</th>
+          <th>${tr('Indicateur')}</th><th>${tr('Actuel')}</th><th>${nomB}</th><th>${tr('Écart')}</th>
         </tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
-    <p class="modal-note">La courbe de ce scénario reste superposée au graphique « Évolution du capital » une fois cette fenêtre fermée.</p>
+    <p class="modal-note">${tr('La courbe de ce scénario reste superposée au graphique « Évolution du capital » une fois cette fenêtre fermée.')}</p>
     <div class="modal-footer">
-      <button type="button" class="modal-btn-cancel" data-action="retirer">Retirer la courbe</button>
-      <button type="button" class="modal-btn-primary" data-fermer>Fermer</button>
+      <button type="button" class="modal-btn-cancel" data-action="retirer">${tr('Retirer la courbe')}</button>
+      <button type="button" class="modal-btn-primary" data-fermer>${tr('Fermer')}</button>
     </div>`, { large: true, focus: '[data-fermer]' });
 
   fond.querySelector('[data-action="retirer"]').addEventListener('click', () => { stopCompare(); fermer(); });
@@ -1179,11 +1188,10 @@ function validatePhases(duree) {
   for (let i = 0; i < sorted.length - 1; i++) {
     const a = sorted[i], b = sorted[i + 1];
     if (a.anneeFin >= b.anneeDebut) {
-      warns.push(
-        `Chevauchement : « ${escHtml(a.label || `Phase ${i + 1}`)} » `
-        + `(jusqu’à an ${a.anneeFin}) et `
-        + `« ${escHtml(b.label || `Phase ${i + 2}`)} » (dès an ${b.anneeDebut})`,
-      );
+      warns.push(tr('Chevauchement : « {a} » (jusqu’à an {finA}) et « {b} » (dès an {debutB})', {
+        a: escHtml(a.label || tr('Phase {n}', { n: i + 1 })), finA: a.anneeFin,
+        b: escHtml(b.label || tr('Phase {n}', { n: i + 2 })), debutB: b.anneeDebut,
+      }));
     }
   }
   return warns;
@@ -1196,7 +1204,7 @@ function renderPhases() {
   const duree = getParams().duree;
 
   if (!phases.length) {
-    list.innerHTML = `<p class="phases-empty">Aucune phase définie — les paramètres globaux s’appliquent uniformément.</p>`;
+    list.innerHTML = `<p class="phases-empty">${tr('Aucune phase définie — les paramètres globaux s’appliquent uniformément.')}</p>`;
     if (badge) { badge.textContent = ''; badge.classList.remove('show'); }
     document.getElementById('phases-validation').innerHTML = '';
     return;
@@ -1207,19 +1215,19 @@ function renderPhases() {
   list.innerHTML = phases.map((ph, i) => {
     const color  = PHASE_PALETTE[i % PHASE_PALETTE.length].bar;
     const isEdit = editingPhaseId === ph.id;
-    const lbl    = escHtml(ph.label || `Phase ${i + 1}`);
+    const lbl    = escHtml(ph.label || tr('Phase {n}', { n: i + 1 }));
 
     const viewPart = `
       <div class="phase-card-view">
         <span class="phase-num" aria-hidden="true">${i + 1}</span>
         <div class="phase-content">
           <div class="phase-label-text">${lbl}</div>
-          <div class="phase-range">An ${ph.anneeDebut} → An ${ph.anneeFin}</div>
-          <div class="phase-values-text">${fmt(ph.mensuel)}/mois · ${ph.taux > 0 ? '+' : ''}${fmtTaux(ph.taux)}/an</div>
+          <div class="phase-range">${tr('An {debut} → An {fin}', { debut: ph.anneeDebut, fin: ph.anneeFin })}</div>
+          <div class="phase-values-text">${tr('{montant}/mois', { montant: fmt(ph.mensuel) })} · ${tr('{taux}/an', { taux: `${ph.taux > 0 ? '+' : ''}${fmtTaux(ph.taux)}` })}</div>
         </div>
         <div class="phase-btns">
-          <button class="phase-btn-edit" type="button" data-action="edit" aria-expanded="${isEdit}">Modifier</button>
-          <button class="phase-btn-del" type="button" data-action="del" aria-label="Supprimer la phase ${lbl}" title="Supprimer">✕</button>
+          <button class="phase-btn-edit" type="button" data-action="edit" aria-expanded="${isEdit}">${tr('Modifier')}</button>
+          <button class="phase-btn-del" type="button" data-action="del" aria-label="${tr('Supprimer la phase {nom}', { nom: lbl })}" title="${tr('Supprimer')}">✕</button>
         </div>
       </div>`;
 
@@ -1227,29 +1235,29 @@ function renderPhases() {
       <div class="phase-card-edit">
         <div class="phase-edit-grid">
           <label class="phase-edit-field phase-edit-field-wide">
-            <span>Libellé</span>
-            <input class="ph-lbl" type="text" maxlength="40" value="${escHtml(ph.label || '')}" placeholder="Nom de la phase…">
+            <span>${tr('Libellé')}</span>
+            <input class="ph-lbl" type="text" maxlength="40" value="${escHtml(ph.label || '')}" placeholder="${tr('Nom de la phase…')}">
           </label>
           <label class="phase-edit-field">
-            <span>Année de début</span>
+            <span>${tr('Année de début')}</span>
             <input class="ph-start" type="number" min="1" max="${duree}" value="${ph.anneeDebut}" inputmode="numeric">
           </label>
           <label class="phase-edit-field">
-            <span>Année de fin</span>
+            <span>${tr('Année de fin')}</span>
             <input class="ph-end" type="number" min="1" max="${duree}" value="${ph.anneeFin}" inputmode="numeric">
           </label>
           <label class="phase-edit-field">
-            <span>€ / mois</span>
+            <span>${tr('€ / mois')}</span>
             <input class="ph-mensuel" type="number" min="0" step="50" value="${ph.mensuel}" inputmode="decimal">
           </label>
           <label class="phase-edit-field">
-            <span>% / an</span>
+            <span>${tr('% / an')}</span>
             <input class="ph-taux" type="number" min="-50" max="50" step="0.5" value="${ph.taux}" inputmode="decimal">
           </label>
         </div>
         <div class="phase-edit-footer">
-          <button class="ph-btn-save" type="button" data-action="save">Enregistrer</button>
-          <button class="ph-btn-cancel" type="button" data-action="cancel">Annuler</button>
+          <button class="ph-btn-save" type="button" data-action="save">${tr('Enregistrer')}</button>
+          <button class="ph-btn-cancel" type="button" data-action="cancel">${tr('Annuler')}</button>
           <span class="phase-edit-error" role="alert"></span>
         </div>
       </div>`;
@@ -1266,12 +1274,12 @@ function renderPhases() {
 /* Pastille « d'où viennent les paramètres de cette année » : un réglage à
    la main, une phase de vie, ou les paramètres globaux. */
 function chipSource(perso, phIdx) {
-  if (perso) return '<span class="yt-phase-chip yt-perso">Perso</span>';
+  if (perso) return `<span class="yt-phase-chip yt-perso">${tr('Perso')}</span>`;
   if (phIdx >= 0) {
     const color = PHASE_PALETTE[phIdx % PHASE_PALETTE.length].bar;
-    return `<span class="yt-phase-chip" style="background:${color}20;color:${color}">${escHtml(phases[phIdx].label || `Phase ${phIdx + 1}`)}</span>`;
+    return `<span class="yt-phase-chip" style="background:${color}20;color:${color}">${escHtml(phases[phIdx].label || tr('Phase {n}', { n: phIdx + 1 }))}</span>`;
   }
-  return '<span class="yt-phase-chip yt-global">Global</span>';
+  return `<span class="yt-phase-chip yt-global">${tr('Global')}</span>`;
 }
 
 /* ── Vue tableau année par année ─────────────────────────── */
@@ -1297,20 +1305,24 @@ function renderYearTable(p) {
     const mens  = ov && ov.mensuel != null ? ov.mensuel : base.mensuel;
     const taux  = ov && ov.taux    != null ? ov.taux    : base.taux;
     const perso = !!ov && (ov.mensuel != null || ov.taux != null || !!ov.mois);
-    return `<tr><td>An ${an}</td><td>${chipSource(perso, base.phIdx)}</td><td>${fmt(mens)}</td><td>${taux > 0 ? '+' : ''}${fmtTaux(taux)}</td></tr>`;
+    return `<tr><td>${tr('An {n}', { n: an })}</td><td>${chipSource(perso, base.phIdx)}</td><td>${fmt(mens)}</td><td>${taux > 0 ? '+' : ''}${fmtTaux(taux)}</td></tr>`;
   }).join('');
 
   wrap.innerHTML = `
     <div class="year-table-wrap">
       <table class="year-table">
-        <thead><tr><th>Année</th><th>Phase</th><th>Versement</th><th>Rendement</th></tr></thead>
+        <thead><tr><th>${tr('Année')}</th><th>${tr('Phase')}</th><th>${tr('Versement')}</th><th>${tr('Rendement')}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>`;
 }
 
 /* ── Personnalisation fine : année par année & mois par mois ── */
-const MOIS_LABELS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+/* Mois abrégés : ceux-ci en français ; dans une autre langue, ceux d'Intl */
+const MOIS_LABELS = _locale() === 'fr-FR'
+  ? ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc']
+  : Array.from({ length: 12 }, (_, i) =>
+      new Intl.DateTimeFormat(_locale(), { month: 'short' }).format(new Date(2024, i, 1)));
 
 function nbOverrideYears() {
   return Object.keys(overrides).length;
@@ -1408,7 +1420,7 @@ function renderAnnees(p, force = false) {
 
   const nbOv = nbOverrideYears();
   if (badge) {
-    badge.textContent = nbOv ? `${nbOv} année${nbOv > 1 ? 's' : ''} réglée${nbOv > 1 ? 's' : ''}` : '';
+    badge.textContent = nbOv ? trn(nbOv, '{n} année réglée', '{n} années réglées') : '';
     badge.classList.toggle('show', nbOv > 0);
   }
   if (btnReset) btnReset.style.display = nbOv ? '' : 'none';
@@ -1432,21 +1444,21 @@ function renderAnnees(p, force = false) {
     const isOpen   = expandedYears.has(an);
 
     const moisBadge = nbMois
-      ? ` <span class="an-mois-badge">${nbMois} mois réglé${nbMois > 1 ? 's' : ''}</span>` : '';
+      ? ` <span class="an-mois-badge">${trn(nbMois, '{n} mois réglé', '{n} mois réglés')}</span>` : '';
 
     rows.push(`
       <tr class="an-row ${isCustom ? 'an-custom' : ''}" data-an="${an}">
         <td class="an-cell-year">
           <button class="an-expand ${isOpen ? 'open' : ''}" type="button" data-action="expand" aria-expanded="${isOpen}"
-                  aria-label="Régler chaque mois de l'année ${an}" title="Régler chaque mois">${isOpen ? '▾' : '▸'}</button>
-          An ${an}
+                  aria-label="${tr('Régler chaque mois de l\'année {n}', { n: an })}" title="${tr('Régler chaque mois')}">${isOpen ? '▾' : PEA_I18N.dir === 'rtl' ? '◂' : '▸'}</button>
+          ${tr('An {n}', { n: an })}
         </td>
         <td><input class="an-input an-mens ${ov.mensuel != null ? 'ovr' : ''}" type="number" min="0" step="10" value="${mensEff}"
-                   inputmode="decimal" aria-label="Versement mensuel de l'année ${an}, en euros"></td>
+                   inputmode="decimal" aria-label="${tr('Versement mensuel de l\'année {n}, en euros', { n: an })}"></td>
         <td><input class="an-input an-taux ${ov.taux != null ? 'ovr' : ''}" type="number" min="-50" max="50" step="0.1" value="${tauxEff}"
-                   inputmode="decimal" aria-label="Rendement de l'année ${an}, en pourcentage"></td>
+                   inputmode="decimal" aria-label="${tr('Rendement de l\'année {n}, en pourcentage', { n: an })}"></td>
         <td>${chipSource(isCustom, base.phIdx)}${moisBadge}</td>
-        <td class="an-cell-clear">${isCustom ? `<button class="an-clear" type="button" data-action="clear" aria-label="Revenir aux valeurs héritées pour l'année ${an}" title="Revenir aux valeurs héritées">✕</button>` : ''}</td>
+        <td class="an-cell-clear">${isCustom ? `<button class="an-clear" type="button" data-action="clear" aria-label="${tr('Revenir aux valeurs héritées pour l\'année {n}', { n: an })}" title="${tr('Revenir aux valeurs héritées')}">✕</button>` : ''}</td>
       </tr>`);
 
     if (isOpen) {
@@ -1458,16 +1470,16 @@ function renderAnnees(p, force = false) {
             <div class="mois-lbl">${lbl}</div>
             <input class="an-input m-vers ${ovM.versement != null ? 'ovr' : ''}" data-mois="${m}" type="number" min="0" step="10" inputmode="decimal"
                    placeholder="${mensEff}" value="${ovM.versement != null ? ovM.versement : ''}"
-                   title="Versement du mois (€)" aria-label="${lbl} de l'année ${an} : versement en euros">
+                   title="${tr('Versement du mois (€)')}" aria-label="${tr('{mois} de l\'année {n} : versement en euros', { mois: lbl, n: an })}">
             <input class="an-input m-taux ${ovM.taux != null ? 'ovr' : ''}" data-mois="${m}" type="number" min="-99" max="200" step="0.1" inputmode="decimal"
                    placeholder="${tauxEff}" value="${ovM.taux != null ? ovM.taux : ''}"
-                   title="Rendement annualisé appliqué ce mois (%)" aria-label="${lbl} de l'année ${an} : rendement annualisé en pourcentage">
+                   title="${tr('Rendement annualisé appliqué ce mois (%)')}" aria-label="${tr('{mois} de l\'année {n} : rendement annualisé en pourcentage', { mois: lbl, n: an })}">
           </div>`;
       }).join('');
       rows.push(`
         <tr class="an-months-row" data-an="${an}">
           <td colspan="5">
-            <div class="mois-head">Par mois — versement (€) en haut, rendement annualisé (%) en bas. Vide = hérite de l'année.</div>
+            <div class="mois-head">${tr('Par mois — versement (€) en haut, rendement annualisé (%) en bas. Vide = hérite de l\'année.')}</div>
             <div class="mois-grid">${cells}</div>
           </td>
         </tr>`);
@@ -1477,7 +1489,7 @@ function renderAnnees(p, force = false) {
   wrap.innerHTML = `
     <div class="year-table-wrap an-table-wrap">
       <table class="year-table an-table">
-        <thead><tr><th>Année</th><th>Versement €/mois</th><th>Rendement %/an</th><th>Source</th><th><span class="sr-only">Effacer</span></th></tr></thead>
+        <thead><tr><th>${tr('Année')}</th><th>${tr('Versement €/mois')}</th><th>${tr('Rendement %/an')}</th><th>${tr('Source')}</th><th><span class="sr-only">${tr('Effacer')}</span></th></tr></thead>
         <tbody>${rows.join('')}</tbody>
       </table>
     </div>`;
@@ -1509,7 +1521,7 @@ function renderTable(d, phases, vps) {
     const versAn  = i === 0 ? d.versL[0] : Math.max(0, d.versL[i] - d.versL[i - 1]);
     const phIdx   = d.phaseIdxL[i];
     const phase   = phIdx >= 0 ? phases[phIdx] : null;
-    const phaseLabel = phase ? (phase.label || `Phase ${phIdx + 1}`) : null;
+    const phaseLabel = phase ? (phase.label || tr('Phase {n}', { n: phIdx + 1 })) : null;
     const phaseColor = phase ? PHASE_PALETTE[phIdx % PHASE_PALETTE.length].bar : null;
     const hasVP   = vps.some(v => v.recurrent ? an >= (v.annee || 1) : an === v.annee);
     const isPlafondYear = d.plafondAn != null && d.plafondAn === an;
@@ -1546,7 +1558,7 @@ function renderTable(d, phases, vps) {
     const fn = colMap[_tableSort.col];
     filtered.sort((a, b) => {
       const va = fn(a), vb = fn(b);
-      let cmp  = typeof va === 'string' ? va.localeCompare(vb, 'fr') : va - vb;
+      let cmp  = typeof va === 'string' ? va.localeCompare(vb, _locale()) : va - vb;
       if (cmp === 0) cmp = a.an - b.an;
       return _tableSort.dir === 'asc' ? cmp : -cmp;
     });
@@ -1564,12 +1576,12 @@ function renderTable(d, phases, vps) {
       : `<span class="td-phase-chip td-phase-global">—</span>`;
 
     const versAnStr = r.hasVP
-      ? `${fmt(r.versAn)}<span class="td-vp-marker" title="Versement ponctuel cette année">💰</span>`
+      ? `${fmt(r.versAn)}<span class="td-vp-marker" title="${tr('Versement ponctuel cette année')}">💰</span>`
       : fmt(r.versAn);
 
     return `
       <tr${isPhaseStart ? ` class="debut-phase" style="--phase-color:${r.phaseColor}"` : ''}>
-        <td class="${r.isPlafondYear ? 'td-year td-plafond-year' : 'td-year'}"${r.isPlafondYear ? ' title="Plafond du PEA atteint cette année"' : ''}>Année ${r.an}</td>
+        <td class="${r.isPlafondYear ? 'td-year td-plafond-year' : 'td-year'}"${r.isPlafondYear ? ` title="${tr('Plafond du PEA atteint cette année')}"` : ''}>${tr('Année {n}', { n: r.an })}</td>
         <td>${fmt(r.versL)}</td>
         <td>${versAnStr}</td>
         <td class="td-gain">${fmt(r.gainL)}</td>
@@ -1581,14 +1593,14 @@ function renderTable(d, phases, vps) {
         <td>${triCell(r.tri)}</td>
         <td${aude}>${r.capAuDelaL > 0 ? fmt(r.capAuDelaL) : '—'}</td>
       </tr>`;
-  }).join('') : `<tr><td class="table-vide" colspan="11">Aucune année ne correspond à « ${escHtml(_tableFilter)} ».</td></tr>`;
+  }).join('') : `<tr><td class="table-vide" colspan="11">${tr('Aucune année ne correspond à « {filtre} ».', { filtre: escHtml(_tableFilter) })}</td></tr>`;
 
   // Rendre le tfoot (totaux sur la simulation complète, indépendamment du filtre)
   if (tfoot) {
     const lastIdx   = d.yrs.length - 1;
     const finalReel = d.reelL[lastIdx] || 0;
     tfoot.innerHTML = `<tr>
-      <td>Total</td>
+      <td>${tr('Total')}</td>
       <td class="td-total">${fmt(d.versé)}</td>
       <td>—</td>
       <td class="td-gain">${fmt(d.gain)}</td>
@@ -1610,12 +1622,13 @@ function applyScenario(key) {
 
   const p    = getParams();
   const built = sc.build(p.duree, p.mensuel, p.taux);
-  phases        = built.map(ph => ({ ...ph, id: ++phaseId }));
+  /* Les noms des phases deviennent des données de l'utilisateur : traduits ici, une fois */
+  phases        = built.map(ph => ({ ...ph, label: tr(ph.label), id: ++phaseId }));
   editingPhaseId = null;
 
   const explainEl = document.getElementById('scenario-explain');
   if (explainEl) {
-    explainEl.innerHTML = `<strong>${escHtml(sc.nom)}</strong> — ${escHtml(sc.desc)}`;
+    explainEl.innerHTML = `<strong>${escHtml(tr(sc.nom))}</strong> — ${escHtml(tr(sc.desc))}`;
     explainEl.style.display = '';
   }
 
@@ -1652,30 +1665,30 @@ function renderComposition(d) {
   const VERSE = '#6e7681';   /* même gris que le repère « Total versé » de la courbe */
   /* Le pourcentage ne s'écrit dans la part que si elle est assez large pour lui */
   const seg = (pct, fond, encre = '#fff') => (pct <= 0 ? '' :
-    `<span style="flex:${pct} 1 0;background:${fond};color:${encre}">${pct >= 9 ? `<i>${pct} %</i>` : ''}</span>`);
+    `<span style="flex:${pct} 1 0;background:${fond};color:${encre}">${pct >= 9 ? `<i>${fmtTaux(pct)}</i>` : ''}</span>`);
 
   if (d.final >= d.versé) {
     const pv = Math.round(d.versé / d.final * 100), pg = 100 - pv;
     el.innerHTML = `
-      <div class="composition-titre"><span>De quoi est fait le capital final</span><span><b>${fmt(d.final)}</b></span></div>
-      <div class="segbar" role="img" aria-label="Capital final : ${pv} % de versements, ${pg} % de plus-value">
+      <div class="composition-titre"><span>${tr('De quoi est fait le capital final')}</span><span><b>${fmt(d.final)}</b></span></div>
+      <div class="segbar" role="img" aria-label="${tr('Capital final : {versements} de versements, {plusValue} de plus-value', { versements: fmtTaux(pv), plusValue: fmtTaux(pg) })}">
         ${seg(pv, VERSE)}${seg(pg, 'var(--serie-1)')}
       </div>
       <div class="composition-legende">
-        <span><i style="background:${VERSE}"></i>Vos versements <b>${fmt(d.versé)}</b></span>
-        <span><i style="background:var(--serie-1)"></i>Plus-value — les intérêts composés <b>${fmt(d.gain)}</b></span>
+        <span><i style="background:${VERSE}"></i>${tr('Vos versements <b>{montant}</b>', { montant: fmt(d.versé) })}</span>
+        <span><i style="background:var(--serie-1)"></i>${tr('Plus-value — les intérêts composés <b>{montant}</b>', { montant: fmt(d.gain) })}</span>
       </div>`;
   } else {
     /* Marchés défavorables : il reste moins que ce qui a été versé */
     const pc = Math.round(d.final / d.versé * 100), pp = 100 - pc;
     el.innerHTML = `
-      <div class="composition-titre"><span>Ce qu'il reste de vos versements</span><span><b>${fmt(d.versé)}</b> versés</span></div>
-      <div class="segbar" role="img" aria-label="Sur vos versements : ${pc} % de capital restant, ${pp} % de moins-value">
+      <div class="composition-titre"><span>${tr('Ce qu\'il reste de vos versements')}</span><span>${tr('<b>{montant}</b> versés', { montant: fmt(d.versé) })}</span></div>
+      <div class="segbar" role="img" aria-label="${tr('Sur vos versements : {capital} de capital restant, {perte} de moins-value', { capital: fmtTaux(pc), perte: fmtTaux(pp) })}">
         ${seg(pc, 'var(--serie-1)')}${seg(pp, 'var(--red)', '#0d1117')}
       </div>
       <div class="composition-legende">
-        <span><i style="background:var(--serie-1)"></i>Capital final <b>${fmt(d.final)}</b></span>
-        <span><i style="background:var(--red)"></i>Moins-value <b>− ${fmt(d.versé - d.final)}</b></span>
+        <span><i style="background:var(--serie-1)"></i>${tr('Capital final <b>{montant}</b>', { montant: fmt(d.final) })}</span>
+        <span><i style="background:var(--red)"></i>${tr('Moins-value <b>− {montant}</b>', { montant: fmt(d.versé - d.final) })}</span>
       </div>`;
   }
 }
@@ -1702,34 +1715,34 @@ function computeAndRender() {
 
   /* Header */
   document.getElementById('header-sub').textContent =
-    `Projection sur ${ans(p.duree)} avec intérêts composés mensuels`;
+    tr('Projection sur {duree} avec intérêts composés mensuels', { duree: ans(p.duree) });
 
   /* KPI – Capital final (et, s'il y en a un, le total avec le complément hors PEA) */
   animateKpi('kpi-final', d.final, fmt);
   document.getElementById('kpi-final-sub').textContent = complement > 0
-    ? `après ${ans(p.duree)} · ${fmt(d.final + complement)} avec le complément hors PEA`
-    : `après ${ans(p.duree)} · ${fmtNb(d.mult, 2)} fois la mise`;
+    ? tr('après {duree} · {total} avec le complément hors PEA', { duree: ans(p.duree), total: fmt(d.final + complement) })
+    : tr('après {duree} · {mult} fois la mise', { duree: ans(p.duree), mult: fmtNb(d.mult, 2) });
 
   /* KPI – Valeur réelle */
   const erosion = d.final > 0 ? Math.round((1 - d.reel / d.final) * 100) : 0;
   animateKpi('kpi-reel', d.reel, fmt);
   document.getElementById('kpi-reel-sub').textContent = erosion > 0
-    ? `en euros d'aujourd'hui · −${erosion} % dus à l'inflation`
-    : 'en euros d\'aujourd\'hui';
+    ? tr('en euros d\'aujourd\'hui · {erosion} dus à l\'inflation', { erosion: `−${fmtTaux(erosion)}` })
+    : tr('en euros d\'aujourd\'hui');
 
   /* KPI – Total versé */
   const mensF  = p.mensuel * Math.pow(1 + p.aug / 100, p.duree - 1);
   /* Ne sont annoncés que les versements ponctuels réellement comptés, et la
      hausse annuelle seulement si aucune phase de vie ne fixe les versements */
   const nbPonct = vps.filter(v => v.montant > 0 && (v.annee || 1) <= p.duree).length;
-  let subVerse = `${p.duree * 12} mensualités`;
-  if (p.apport > 0)                subVerse += ` + ${fmt(p.apport)} d'apport`;
-  if (p.aug > 0 && !phases.length) subVerse += ` · de ${fmt(p.mensuel)} à ${fmt(mensF)}/mois`;
-  if (nbPonct > 0)                 subVerse += ` + ${nbPonct} versement${nbPonct > 1 ? 's' : ''} ponctuel${nbPonct > 1 ? 's' : ''}`;
+  let subVerse = trn(p.duree * 12, '{n} mensualité', '{n} mensualités');
+  if (p.apport > 0)                subVerse += ' + ' + tr('{montant} d\'apport', { montant: fmt(p.apport) });
+  if (p.aug > 0 && !phases.length) subVerse += ' · ' + tr('de {debut} à {fin}/mois', { debut: fmt(p.mensuel), fin: fmt(mensF) });
+  if (nbPonct > 0)                 subVerse += ' + ' + trn(nbPonct, '{n} versement ponctuel', '{n} versements ponctuels');
   /* Plafond atteint : les versements se sont arrêtés là, pas au bout des mensualités */
   if (d.plafondAn != null) {
-    subVerse = d.plafondAn === 0 ? 'plafond atteint dès l\'apport' : `plafond atteint en année ${d.plafondAn}`;
-    if (complement > 0) subVerse += ' · la suite va au complément';
+    subVerse = d.plafondAn === 0 ? tr('plafond atteint dès l\'apport') : tr('plafond atteint en année {n}', { n: d.plafondAn });
+    if (complement > 0) subVerse += ' · ' + tr('la suite va au complément');
   }
   animateKpi('kpi-verse', d.versé, fmt);
   document.getElementById('kpi-verse-sub').textContent = subVerse;
@@ -1737,7 +1750,8 @@ function computeAndRender() {
   /* KPI – Plus-value brute. Quand les marchés ont baissé, c'est une
      moins-value : elle s'affiche en négatif, pas comme un zéro. */
   const plusValue = d.final - d.versé;
-  const pctMise = v => (d.versé > 0 ? `${signe(v)}${Math.round(Math.abs(v) / d.versé * 100)} % de la mise` : '—');
+  const pctMise = v => (d.versé > 0
+    ? tr('{pct} de la mise', { pct: `${signe(v)}${fmtTaux(Math.round(Math.abs(v) / d.versé * 100))}` }) : '—');
   animateKpi('kpi-brut', plusValue, fmt);
   document.getElementById('kpi-brut-sub').textContent = pctMise(plusValue);
 
@@ -1748,14 +1762,14 @@ function computeAndRender() {
   ['kpi-brut', 'kpi-net'].forEach(id =>
     document.getElementById(id).closest('.kpi').classList.toggle('red', plusValue <= -0.5));
   document.getElementById('kpi-net-sub').textContent = fiscOn
-    ? `après ${fmtTaux(PS_PEA * 100)} de prélèvements sociaux · ${pctMise(gainNet)}`
-    : 'avant impôt — cochez « Fiscalité » plus bas';
+    ? tr('après {taux} de prélèvements sociaux · {pct}', { taux: fmtTaux(PS_PEA * 100), pct: pctMise(gainNet) })
+    : tr('avant impôt — cochez « Fiscalité » plus bas');
 
   /* KPI – Frais ETF */
   const capBrut = d.final + d.fraisTot;
   animateKpi('kpi-frais', d.fraisTot, fmt);
   document.getElementById('kpi-frais-sub').textContent =
-    `${fmtPct(capBrut > 0 ? d.fraisTot / capBrut * 100 : 0)} du capital brut de frais`;
+    tr('{pct} du capital brut de frais', { pct: fmtPct(capBrut > 0 ? d.fraisTot / capBrut * 100 : 0) });
 
   /* KPI – Multiplicateur */
   animateKpi('kpi-mult', d.mult, n => `× ${fmtNb(n, 2)}`);
@@ -1763,8 +1777,8 @@ function computeAndRender() {
   /* KPI – Économie vs CTO */
   animateKpi('kpi-economie', fisc.economiePEAvsCTO, fmt);
   document.getElementById('kpi-economie-sub').textContent = d.gain > 0
-    ? `d'impôt en moins qu'un compte-titres · ${Math.round(fisc.economiePEAvsCTO / d.gain * 100)} % du gain`
-    : 'pas de plus-value, pas d\'impôt';
+    ? tr('d\'impôt en moins qu\'un compte-titres · {pct} du gain', { pct: fmtTaux(Math.round(fisc.economiePEAvsCTO / d.gain * 100)) })
+    : tr('pas de plus-value, pas d\'impôt');
 
   /* Badges delta */
   setDelta('delta-final',  d.final,    DEF.final);
@@ -1784,17 +1798,17 @@ function computeAndRender() {
     const tuile = document.getElementById('kpi-ecart-phases').closest('.kpi');
     /* La tuile compte ce qui est réellement en place : des phases de vie,
        ou — sans phase — les années réglées à la main (jamais « 0 phase »). */
-    document.getElementById('kpi-nb-phases-lbl').textContent = nbPh ? 'Phases de vie' : 'Réglages fins';
+    document.getElementById('kpi-nb-phases-lbl').textContent = nbPh ? tr('Phases de vie') : tr('Réglages fins');
     document.getElementById('kpi-nb-phases').textContent     = nbPh ? nbPh : ans(nbOv);
     document.getElementById('kpi-nb-phases-sub').textContent = !nbPh
-      ? `réglé${nbOv > 1 ? 's' : ''} à la main, sur les ${p.duree} du plan`
-      : nbOv ? `+ ${nbOv} année${nbOv > 1 ? 's' : ''} réglée${nbOv > 1 ? 's' : ''} à la main`
-      : `phase${nbPh > 1 ? 's' : ''} de vie active${nbPh > 1 ? 's' : ''}`;
+      ? trn(nbOv, 'réglé à la main, sur les {total} du plan', 'réglés à la main, sur les {total} du plan', { total: p.duree })
+      : nbOv ? trn(nbOv, '+ {n} année réglée à la main', '+ {n} années réglées à la main')
+      : trn(nbPh, 'phase de vie active', 'phases de vie actives');
     document.getElementById('kpi-mens-moy').textContent = fmt(d.mensuelMoyen);
     document.getElementById('kpi-taux-moy').textContent = fmtPct(d.tauxMoyen);
     document.getElementById('kpi-ecart-phases').textContent = signe(ecart) + fmtAbs(ecart);
     document.getElementById('kpi-ecart-phases-sub').textContent =
-      ecart >= 0 ? 'de plus qu\'avec des paramètres constants' : 'de moins qu\'avec des paramètres constants';
+      ecart >= 0 ? tr('de plus qu\'avec des paramètres constants') : tr('de moins qu\'avec des paramètres constants');
     tuile.classList.toggle('green', ecart >= 0.5);
     tuile.classList.toggle('red',   ecart <= -0.5);
   }
@@ -1919,9 +1933,7 @@ function applyPEAReel() {
 
   const achats = ops.filter(o => o.type === 'achat' && o.etf_isin);
   if (!achats.length) {
-    show('<strong>Tracker vide</strong> — aucun achat enregistré. ' +
-         'Saisissez vos opérations dans le <a href="../tracker/index.html">Tracker</a> ' +
-         '(dans ce même navigateur), puis revenez ici.');
+    show(tr('<strong>Tracker vide</strong> — aucun achat enregistré. Saisissez vos opérations dans le <a href="../tracker/index.html">Tracker</a> (dans ce même navigateur), puis revenez ici.'));
     return;
   }
 
@@ -1932,7 +1944,7 @@ function applyPEAReel() {
     const p = pos[op.etf_isin] || (pos[op.etf_isin] = { qte: 0, cout: 0 });
     if (op.type === 'achat') {
       p.qte  += op.quantite || 0;
-      p.cout += (op.montant_total || 0) - (op.frais || 0);
+      p.cout += op.montant_total || 0;   /* frais d'achat compris, comme le tracker */
     } else {
       const ratio = p.qte > 0 ? (op.quantite || 0) / p.qte : 0;
       p.cout -= p.cout * ratio;
@@ -1963,11 +1975,13 @@ function applyPEAReel() {
   computeAndRender();
 
   const borne = applique.apport !== Math.round(valeur) || applique.mensuel !== mensuel
-    ? ' Valeurs ramenées dans les bornes des curseurs.' : '';
-  show(`<strong>Paramètres repris de votre PEA réel</strong> — apport initial : ${fmt(applique.apport)} ` +
-       `(valeur actuelle du portefeuille${sansCours ? ' ; cours manquants remplacés par le coût d\'achat' : ''}), ` +
-       `versement : ${fmt(applique.mensuel)}/mois (${moisHist > 1 ? `moyenne des ${moisHist} derniers mois` : 'achats du dernier mois'}).${borne} ` +
-       `Durée, rendement et autres paramètres restent inchangés.`);
+    ? ' ' + tr('Valeurs ramenées dans les bornes des curseurs.') : '';
+  const source = sansCours ? tr('valeur actuelle du portefeuille ; cours manquants remplacés par le coût d\'achat')
+                           : tr('valeur actuelle du portefeuille');
+  const rythme = moisHist > 1 ? tr('moyenne des {n} derniers mois', { n: moisHist }) : tr('achats du dernier mois');
+  show(tr('<strong>Paramètres repris de votre PEA réel</strong> — apport initial : {apport} ({source}), versement : {mensuel}/mois ({rythme}).',
+          { apport: fmt(applique.apport), source, mensuel: fmt(applique.mensuel), rythme })
+       + `${borne} ` + tr('Durée, rendement et autres paramètres restent inchangés.'));
 }
 
 /* ── Bulles d'aide ───────────────────────────────────────── */
@@ -2006,6 +2020,25 @@ function initTooltips() {
     });
   });
   document.addEventListener('click', fermerBulles);
+}
+
+/* Bornes affichées sous les curseurs : écrites en français dans la page
+   (« 50 € », « 20 % »), réécrites dans le format de la langue choisie. */
+function localiserBornes() {
+  if (_locale() === 'fr-FR') return;
+  const formats = { mensuel: fmt, apport: fmt, taux: fmtTaux, inflation: fmtTaux, frais: fmtTaux, aug: fmtTaux, duree: ans };
+  for (const [nom, f] of Object.entries(formats)) {
+    const curseur = document.getElementById('s-' + nom);
+    const bornes  = curseur && curseur.parentElement.querySelectorAll('.ctrl-minmax span');
+    if (!bornes || bornes.length < 2) continue;
+    bornes[0].textContent = f(+curseur.min);
+    bornes[1].textContent = f(+curseur.max);
+  }
+  /* Nombres seuls d'une liste (« 1 000 » trajectoires) : sans lettre, ils ne
+     passent pas par le dictionnaire */
+  document.querySelectorAll('#n-runs-mc option').forEach(o => {
+    if (!/\p{L}/u.test(o.textContent)) o.textContent = fmtNb(+o.value);
+  });
 }
 
 /* ── Initialisation ──────────────────────────────────────── */
@@ -2102,7 +2135,7 @@ function init() {
     if (t.classList.contains('vp-rec')) {
       v.recurrent = t.checked;
       const lbl = row.querySelector('.lbl-yr');
-      if (lbl) lbl.textContent = v.recurrent ? "Dès l'an" : 'Année';
+      if (lbl) lbl.textContent = v.recurrent ? tr("Dès l'an") : tr('Année');
     }
     computeAndRender();
   });
@@ -2132,9 +2165,9 @@ function init() {
     /* Phases, versements ponctuels et réglages fins sont longs à refaire :
        on demande avant de les effacer. Les curseurs seuls, non. */
     if (vps.length + phases.length + nbOverrideYears() > 0 && !await confirmer({
-      titre: 'Tout réinitialiser ?',
-      message: 'Les paramètres reviennent à leurs valeurs par défaut ; vos versements ponctuels, phases de vie et réglages année par année sont effacés. Vos scénarios sauvegardés sont conservés.',
-      ok: 'Réinitialiser', danger: true,
+      titre: tr('Tout réinitialiser ?'),
+      message: tr('Les paramètres reviennent à leurs valeurs par défaut ; vos versements ponctuels, phases de vie et réglages année par année sont effacés. Vos scénarios sauvegardés sont conservés.'),
+      ok: tr('Réinitialiser'), danger: true,
     })) return;
 
     applyParams(DEFAULTS);
@@ -2193,10 +2226,10 @@ function init() {
       const errEl   = card.querySelector('.phase-edit-error');
       const erreur  = msg => { if (errEl) errEl.textContent = msg; };
 
-      if (!start || !end || start > end) return erreur('L\'année de début doit précéder l\'année de fin');
-      if (start < 1 || end > duree)      return erreur(`Les années vont de 1 à ${duree}`);
-      if (!(mensuel >= 0))               return erreur('Le versement ne peut pas être négatif');
-      if (!(taux >= -50 && taux <= 50))  return erreur('Le rendement doit rester entre −50 % et +50 %');
+      if (!start || !end || start > end) return erreur(tr('L\'année de début doit précéder l\'année de fin'));
+      if (start < 1 || end > duree)      return erreur(tr('Les années vont de 1 à {n}', { n: duree }));
+      if (!(mensuel >= 0))               return erreur(tr('Le versement ne peut pas être négatif'));
+      if (!(taux >= -50 && taux <= 50))  return erreur(tr('Le rendement doit rester entre {min} et {max}', { min: fmtTaux(-50), max: `+${fmtTaux(50)}` }));
 
       const ph = phases.find(p => p.id === id);
       if (ph) {
@@ -2303,9 +2336,9 @@ function init() {
   if (btnAnneesReset) {
     btnAnneesReset.addEventListener('click', async () => {
       const oui = await confirmer({
-        titre: 'Effacer les réglages année par année ?',
-        message: 'Toutes les valeurs saisies à la main, année par année et mois par mois, reviennent aux paramètres hérités.',
-        ok: 'Effacer', danger: true,
+        titre: tr('Effacer les réglages année par année ?'),
+        message: tr('Toutes les valeurs saisies à la main, année par année et mois par mois, reviennent aux paramètres hérités.'),
+        ok: tr('Effacer'), danger: true,
       });
       if (!oui) return;
       overrides = {};
@@ -2453,4 +2486,13 @@ function init() {
   computeAndRender();
 }
 
-document.addEventListener('DOMContentLoaded', init);
+/* La page attend son dictionnaire (rien à attendre en français) : le texte
+   figé est traduit, puis tout se dessine directement dans la bonne langue. */
+document.addEventListener('DOMContentLoaded', () => {
+  PEA_I18N.pret.then(() => {
+    PEA_I18N.appliquer();
+    PEA_I18N.menu(document.getElementById('langue'));
+    localiserBornes();
+    init();
+  });
+});

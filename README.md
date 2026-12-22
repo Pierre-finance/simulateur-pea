@@ -31,6 +31,9 @@ scénarios sauvegardés restent dans son `localStorage`, rien n'est envoyé aill
   depuis 1970 (chocs pétroliers, bulle internet, 2008…).
 - **Scénarios** : sauvegarde, rechargement et comparaison de deux plans, courbe
   superposée.
+- **13 langues** : français, anglais, espagnol, allemand, italien, portugais,
+  néerlandais, polonais, turc, russe, chinois, japonais et arabe (de droite à
+  gauche). Montants, pourcentages et dates au format de la langue.
 
 ## Fichiers
 
@@ -41,6 +44,23 @@ scénarios sauvegardés restent dans son `localStorage`, rien n'est envoyé aill
 | `simulation.js` | Le moteur : fonctions pures, sans accès à la page |
 | `charts.js` | Graphiques ([Chart.js](https://www.chartjs.org/) 4, chargé depuis un CDN) |
 | `ui.js` | Interface : curseurs, sections, tableaux, scénarios |
+| `i18n.js` | Langues : choix, chargement du dictionnaire, traduction de la page |
+| `langues/xx.js` | Un dictionnaire par langue : texte français → traduction |
+
+## Langues
+
+Le français est la langue du code et sert de clé : `tr('Capital final')`, ou
+`tr('Atteint en année {n}', { n })` avec des paramètres, et `trn(n, '{n} an',
+'{n} ans')` pour les pluriels (formes de chaque langue par `Intl.PluralRules`).
+Le texte figé de `index.html` est traduit au chargement, morceau par morceau ;
+un paragraphe marqué `data-i18n-bloc` l'est d'un seul tenant. En français,
+aucun dictionnaire n'est chargé.
+
+La langue vient de `?lang=xx`, sinon du dernier choix (`localStorage`), sinon
+de la langue du navigateur. Un texte absent d'un dictionnaire reste en
+français. Après une modification d'un texte français, chaque dictionnaire doit
+recevoir la nouvelle clé : le test de l'application (`tests/i18n.test.js`, à
+côté de ce dépôt) liste celles qui manquent.
 
 Pour l'essayer en local, ouvrir `index.html` dans un navigateur, ou servir le
 dossier (`python -m http.server`).

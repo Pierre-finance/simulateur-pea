@@ -111,7 +111,10 @@ function degrade(rgb, haut = 0.22) {
 
 /* Axe des montants : « 0 € », « 50 k€ », « 1,2 M€ » */
 const axeEuros = v =>
-  v >= 1e6 ? `${(v / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M€`
+  _locale() !== 'fr-FR'
+    /* Hors du français, l'abréviation suit la langue (« €150K », « 15 万 ») */
+    ? v.toLocaleString(_locale(), { style: 'currency', currency: 'EUR', notation: 'compact', maximumFractionDigits: 1 })
+  : v >= 1e6 ? `${(v / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M€`
   : v >= 1e3 ? `${Math.round(v / 1e3)} k€`
   : `${Math.round(v)} €`;
 
@@ -166,7 +169,7 @@ function addComparisonLine(totL, yrs, nom) {
   _comparisonData = { totL, yrs, nom };
   if (!chartGrowth) return;
   const ds = chartGrowth.data.datasets;
-  ds[5].label  = `Comparaison : ${nom}`;
+  ds[5].label  = tr('Comparaison : {nom}', { nom });
   ds[5].data   = totL;
   ds[5].hidden = false;
   chartGrowth.update();
@@ -187,7 +190,7 @@ function initCharts() {
      pas. On le dit à la place de chaque graphique. */
   if (typeof Chart === 'undefined') {
     document.querySelectorAll('.chart-wrap').forEach(zone => {
-      zone.innerHTML = '<p class="chart-indispo">Graphique indisponible : la bibliothèque Chart.js n\'a pas pu être chargée (hors connexion ?).<br>Les chiffres et le tableau restent exacts.</p>';
+      zone.innerHTML = `<p class="chart-indispo">${tr('Graphique indisponible : la bibliothèque Chart.js n\'a pas pu être chargée (hors connexion ?).<br>Les chiffres et le tableau restent exacts.')}</p>`;
     });
     return;
   }
@@ -200,34 +203,34 @@ function initCharts() {
       labels: [],
       datasets: [
         {
-          label: 'Capital nominal PEA',
+          label: tr('Capital nominal PEA'),
           data: [], borderColor: SERIES[0], backgroundColor: degrade(SERIE_1_RGB),
           pointBackgroundColor: SERIES[0], fill: true, order: 2,
         },
         {
-          label: "Valeur réelle (pouvoir d'achat)",
+          label: tr("Valeur réelle (pouvoir d'achat)"),
           data: [], borderColor: SERIES[1], pointBackgroundColor: SERIES[1],
           fill: false, borderWidth: 1.5, borderDash: [6, 4], order: 3,
         },
         {
-          label: 'Total versé (PEA)',
+          label: tr('Total versé (PEA)'),
           data: [], borderColor: GRIS, pointBackgroundColor: GRIS,
           fill: false, tension: 0, borderWidth: 1.5, borderDash: [3, 3], order: 4,
         },
         {
-          label: 'Capital complémentaire (au-delà du PEA)',
+          label: tr('Capital complémentaire (au-delà du PEA)'),
           data: [], borderColor: SERIES[2], pointBackgroundColor: SERIES[2],
           fill: false, borderWidth: 1.5, order: 5,
           hidden: true,
         },
         {
-          label: 'Plan constant (sans phases)',
+          label: tr('Plan constant (sans phases)'),
           data: [], borderColor: 'rgba(139,148,158,.6)', pointBackgroundColor: GRIS,
           fill: false, borderWidth: 1.5, borderDash: [2, 5], order: 6,
           hidden: true,
         },
         {
-          label: 'Comparaison',
+          label: tr('Comparaison'),
           data: [], borderColor: SERIES[3], pointBackgroundColor: SERIES[3],
           fill: false, borderDash: [8, 4], order: 1,
           hidden: true,
@@ -264,7 +267,7 @@ function initCharts() {
           // Libellé de phase, seulement s'il tient dans sa zone : deux phases
           // d'un an côte à côte se chevaucheraient (le détail reste lisible
           // dans les cartes de phases et dans le tableau).
-          const label = ph.label || `Phase ${i + 1}`;
+          const label = ph.label || tr('Phase {n}', { n: i + 1 });
           ctx.font = '600 10px system-ui, -apple-system, "Segoe UI", sans-serif';
           if (ctx.measureText(label).width + 8 <= xR - xL) {
             ctx.fillStyle = color.bar;
@@ -297,7 +300,7 @@ function initCharts() {
         ctx.fillStyle = 'rgba(210,153,34,.95)';
         ctx.font = '600 10.5px system-ui, -apple-system, "Segoe UI", sans-serif';
         /* L'étiquette reste dans le graphique, même tout au bord */
-        const texte = ch._plafondIdx === 0 ? 'Plafond (départ)' : `Plafond an ${ch._plafondIdx + 1}`;
+        const texte = ch._plafondIdx === 0 ? tr('Plafond (départ)') : tr('Plafond an {n}', { n: ch._plafondIdx + 1 });
         const demi = ctx.measureText(texte).width / 2;
         ctx.textAlign = 'center';
         /* Sous la rangée des libellés de phases, quand il y en a */
@@ -338,12 +341,12 @@ function updateRenteChart(res) {
         labels: [],
         datasets: [
           {
-            label: 'Capital PEA restant',
+            label: tr('Capital PEA restant'),
             data: [], borderColor: SERIES[0], backgroundColor: degrade(SERIE_1_RGB),
             pointBackgroundColor: SERIES[0], fill: true,
           },
           {
-            label: 'Retraits nets cumulés',
+            label: tr('Retraits nets cumulés'),
             data: [], borderColor: SERIES[1], pointBackgroundColor: SERIES[1],
             fill: false, tension: 0, borderWidth: 1.5, borderDash: [4, 3],
           },
@@ -356,7 +359,7 @@ function updateRenteChart(res) {
   const cumRetraits = [];
   res.retraitL.reduce((s, v, i) => (cumRetraits[i] = s + v, s + v), 0);
 
-  chartRente.data.labels           = res.capL.map((_, i) => `An +${i + 1}`);
+  chartRente.data.labels           = res.capL.map((_, i) => tr('An +{n}', { n: i + 1 }));
   chartRente.data.datasets[0].data = res.capL;
   chartRente.data.datasets[1].data = cumRetraits;
   chartRente.update();
@@ -393,28 +396,28 @@ function updateMCChart(res, totL = []) {
         labels: [],
         datasets: [
           {
-            label: 'Optimiste (90 %)',
+            label: tr('Optimiste (90 %)'),
             data: [], borderColor: bord, pointBackgroundColor: SERIES[0],
             fill: false, borderWidth: 1,
           },
           {
             /* L'aplat entre cette courbe et la précédente : 80 % des trajectoires */
-            label: 'Pessimiste (10 %)',
+            label: tr('Pessimiste (10 %)'),
             data: [], borderColor: bord, backgroundColor: `rgba(${SERIE_1_RGB},.13)`,
             pointBackgroundColor: SERIES[0], fill: '-1', borderWidth: 1,
           },
           {
-            label: 'Médiane (50 %)',
+            label: tr('Médiane (50 %)'),
             data: [], borderColor: SERIES[0], pointBackgroundColor: SERIES[0],
             fill: false, borderWidth: 2.5,
           },
           {
-            label: 'Plan à rendement fixe',
+            label: tr('Plan à rendement fixe'),
             data: [], borderColor: SERIES[1], pointBackgroundColor: SERIES[1],
             fill: false, borderWidth: 1.5, borderDash: [5, 4],
           },
           {
-            label: 'Total versé',
+            label: tr('Total versé'),
             data: [], borderColor: GRIS, pointBackgroundColor: GRIS,
             fill: false, tension: 0, borderWidth: 1.5, borderDash: [2, 4],
           },
@@ -424,7 +427,7 @@ function updateMCChart(res, totL = []) {
     });
   }
 
-  chartMC.data.labels           = res.yrs.map(y => `An ${y}`);
+  chartMC.data.labels           = res.yrs.map(y => tr('An {n}', { n: y }));
   chartMC.data.datasets[0].data = res.p90;
   chartMC.data.datasets[1].data = res.p10;
   chartMC.data.datasets[2].data = res.p50;
@@ -441,7 +444,7 @@ function updateMCChart(res, totL = []) {
  */
 function updateCharts(data, dataBase = null, phases = []) {
   if (!chartGrowth) return;   // Chart.js indisponible : voir initCharts()
-  chartGrowth.data.labels           = data.yrs.map(y => `An ${y}`);
+  chartGrowth.data.labels           = data.yrs.map(y => tr('An {n}', { n: y }));
   chartGrowth.data.datasets[0].data = data.totL;
   chartGrowth.data.datasets[1].data = data.reelL;
   chartGrowth.data.datasets[2].data = data.versL;

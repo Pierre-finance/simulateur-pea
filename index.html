@@ -10,6 +10,9 @@
        attendu : styles.css est complet à lui seul et la page s'en passe. -->
   <link rel="stylesheet" href="../common.css" />
   <link rel="stylesheet" href="styles.css" />
+  <!-- Langue de la page (i18n.js) : fixée avant tout affichage ; son
+       dictionnaire se charge pendant que le reste de la page arrive. -->
+  <script src="i18n.js"></script>
   <script src="../common.js"></script>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="manifest" href="../manifest.json">
@@ -25,7 +28,9 @@
 
   <!-- Navigation de l'écosystème — absente quand le simulateur est publié
        seul : les autres briques n'existent que dans l'application locale. -->
-  <nav class="app-switch" id="nav-ecosysteme" data-current="simulateur"></nav>
+  <!-- dir="ltr" : la navigation de l'écosystème reste en français, de gauche
+       à droite, même quand le simulateur est en arabe -->
+  <nav class="app-switch" id="nav-ecosysteme" data-current="simulateur" dir="ltr"></nav>
   <script>
     /* Publié seul (GitHub Pages, ou common.js introuvable) : ni navigation,
        ni bouton « Partir de mon PEA réel » (voir plus bas). */
@@ -48,6 +53,7 @@
         </div>
       </div>
       <div class="page-actions">
+        <select class="langue-choix" id="langue" aria-label="Langue"></select>
         <button class="btn-reset" id="btn-reset" title="Revenir aux paramètres par défaut">
           <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
@@ -491,7 +497,7 @@
       <span class="coll-arrow" aria-hidden="true">›</span>
     </button>
     <div class="coll-body"><div class="coll-inner">
-      <p class="annees-hint">
+      <p class="annees-hint" data-i18n-bloc>
         Ajustez le versement et le rendement de <strong>chaque année</strong>, ou dépliez une année
         pour régler <strong>chaque mois</strong> individuellement.
         Priorité d'application : mois &gt; année &gt; phase de vie &gt; paramètres globaux.
@@ -616,7 +622,7 @@
       <span class="coll-arrow" aria-hidden="true">›</span>
     </button>
     <div class="coll-body"><div class="coll-inner">
-      <p class="annees-hint" style="margin-top:0">
+      <p class="annees-hint" style="margin-top:0" data-i18n-bloc>
         Applique à votre plan régulier (apport, versements mensuels jusqu'au plafond, frais) la séquence
         <strong>réelle</strong> des rendements annuels du MSCI World depuis l'année choisie — pour voir ce
         qu'auraient donné les grandes crises. Rendements approximatifs (en dollars, dividendes réinvestis),
