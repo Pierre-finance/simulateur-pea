@@ -31,9 +31,10 @@ scénarios sauvegardés restent dans son `localStorage`, rien n'est envoyé aill
   depuis 1970 (chocs pétroliers, bulle internet, 2008…).
 - **Scénarios** : sauvegarde, rechargement et comparaison de deux plans, courbe
   superposée.
-- **13 langues** : français, anglais, espagnol, allemand, italien, portugais,
-  néerlandais, polonais, turc, russe, chinois, japonais et arabe (de droite à
-  gauche). Montants, pourcentages et dates au format de la langue.
+- **14 langues** : français, anglais, espagnol, allemand, italien, portugais,
+  néerlandais, polonais, turc, russe, chinois, japonais, arabe et persan (ces
+  deux derniers de droite à gauche). Montants, pourcentages et dates au format
+  de la langue.
 
 ## Fichiers
 

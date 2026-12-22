@@ -51,6 +51,10 @@ const PEA_I18N = (() => {
     /* Droite à gauche ; chiffres latins (« -u-nu-latn ») plutôt qu'arabes
        orientaux, ceux des montants et des graphiques */
     { code: 'ar', nom: 'العربية',     locale: 'ar-u-nu-latn', dir: 'rtl' },
+    /* Persan : calendrier grégorien imposé (« -u-ca-gregory ») — sinon les
+       dates et les mois suivraient le calendrier iranien, et janvier
+       deviendrait « dey » dans la grille des mois */
+    { code: 'fa', nom: 'فارسی',       locale: 'fa-u-ca-gregory-nu-latn', dir: 'rtl' },
   ];
 
   const CLE_STOCKAGE = 'pea_langue';

@@ -890,7 +890,7 @@ tr.debut-phase td:first-child { box-shadow: inset 3px 0 0 var(--phase-color); }
 [dir="rtl"] .coll-card:not(.open) .coll-arrow { transform: scaleX(-1); }
 [dir="rtl"] :is(.kpi-delta, .fisc-neg, .fisc-pos) { unicode-bidi: isolate; direction: ltr; }
 
-/* Arabe, chinois, japonais : pas d'espacement entre les lettres (il casse la
-   liaison des lettres arabes) ni de capitales forcées. */
-:root:is([lang="ar"], [lang="zh"], [lang="ja"]) body * { letter-spacing: 0 !important; }
-:root:is([lang="ar"], [lang="zh"], [lang="ja"]) .badge { text-transform: none; }
+/* Arabe, persan, chinois, japonais : pas d'espacement entre les lettres (il
+   casse la liaison des lettres arabes et persanes) ni de capitales forcées. */
+:root:is([lang="ar"], [lang="fa"], [lang="zh"], [lang="ja"]) body * { letter-spacing: 0 !important; }
+:root:is([lang="ar"], [lang="fa"], [lang="zh"], [lang="ja"]) .badge { text-transform: none; }
